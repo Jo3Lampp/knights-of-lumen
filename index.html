@@ -5874,6 +5874,7 @@ function nameCase(s){return s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase
 function nameDone(){const N=NAMEED;if(!N)return;if(N.step==='pin')return pinDone();const nm0=nameCase(N.txt.trim()).slice(0,10);if(nm0&&!N.id&&osOn()&&!N.skip){N.step='pin';N.nm=nm0;N.pin='';N.cur=0;sfx(784,.08,'triangle',.04);return}
  NAMEED=null;const nm=nm0;if(!nm){sfx(300,.08,'triangle',.03);return}const s=whoS();
  if(N.id){const w=s.list.find(x=>x.id===N.id);if(w&&w.ck&&w.name!==nm){toast(`${w.name} is saved online, so the name stays`);return}if(w)w.name=nm;writeSave();toast('Renamed to '+nm)}
+ else if(s.list.some(w=>w.name.toLowerCase()===nm.toLowerCase())){const w=s.list.find(x=>x.name.toLowerCase()===nm.toLowerCase());whoSet(N.p,w.id);toast(`Welcome back, ${w.name}!`)}
  else{const id='w'+Date.now().toString(36);s.list.push({id,name:nm});s.kn[id]={};whoSet(N.p,id);toast(`Welcome, ${nm}! Your knights start at level 1`)}
  sfx(988,.14,'triangle',.05)}
 function nameDelete(){const N=NAMEED;if(!N||!N.id||N.id==='p1')return;if(!N.del){N.del=1;N.delT=performance.now();sfx(600,.06,'square',.03);return}
@@ -5891,7 +5892,7 @@ function updateName(dt){const N=NAMEED;if(!N||CODEBOX)return;N.t+=dt;if(N.t<.2)r
  if(dx)N.cur=(N.cur+dx+n)%n;if(dy){let c=N.cur+dy*C;if(c<0)c+=Math.ceil(n/C)*C;if(c>=n)c=c%C;N.cur=Math.min(n-1,c)}
  if(P.pr[0])nameKey(KS[N.cur]);if(P.pr[1])nameKey('⌫');if(P.pr[9])nameDone();if(P.pr[8]){NAMEED=null}}
 function drawName(){const N=NAMEED;if(!N)return;const u=uiS(),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);UI.push({x:0,y:0,w:SW,h:SH,fn:()=>{}});c.fillStyle='rgba(12,7,18,.9)';c.fillRect(0,0,SW,SH);if(N.step==='pin')return drawPin();
- const C=7,rows=Math.ceil(NKEYS.length/C),gw=Math.min(52*u,(SW-SAFE.l-SAFE.r-40)/C-4*u,(SH-SAFE.t-SAFE.b-200*u)/rows/.8-4*u),W=C*(gw+4*u)-4*u,x0=(SW-W)/2;
+ const C=7,rows=Math.ceil(NKEYS.length/C),gw=Math.min(52*u,(SW-SAFE.l-SAFE.r-40)/C-4*u,(SH-SAFE.t-SAFE.b-(nameChips().length?236:200)*u)/rows/.8-4*u),W=C*(gw+4*u)-4*u,x0=(SW-W)/2;
  let y=SAFE.t+14*u;txt(N.ask?"Welcome! What's your name?":N.id?'Rename player':"New player — what's your name?",SW/2,y+12*u,18*u,'#ffc23a','center',700);y+=30*u;
  rr(c,x0,y,W,40*u,12*u);c.fillStyle='rgba(40,28,56,.95)';c.fill();c.strokeStyle='#ffd84a';c.lineWidth=2;c.stroke();
  const blink=Math.floor(performance.now()/450)%2;txt((N.txt?nameCase(N.txt):'')+(blink?'|':' '),SW/2,y+20*u,22*u,N.txt?'#fff6d8':'rgba(255,246,216,.5)','center',700);y+=50*u;
@@ -5899,9 +5900,10 @@ function drawName(){const N=NAMEED;if(!N)return;const u=uiS(),c=ctx;c.setTransfo
   c.fillStyle=k==='✓'?'rgba(80,200,140,.9)':k==='⌫'?'rgba(200,90,90,.8)':'rgba(255,255,255,.1)';c.fill();if(sel){c.strokeStyle='#ffd84a';c.lineWidth=3;c.stroke()}
   txt(k==='␣'?'space':k,x+gw/2,yy+gw*.4,(k.length>1||k==='␣'?11:17)*u,'#fff','center',700,false);UI.push({x,y:yy,w:gw,h:gw*.8,fn:()=>{N.cur=i;nameKey(k)}})});
  y+=rows*(gw*.8+4*u)+8*u;const bw=Math.min(150*u,(W-8*u)/3),bh=34*u;
+ {const ch=nameChips();if(ch.length){const cw=Math.min(130*u,(W-8*u*(ch.length))/(ch.length+1));txt('On this device:',x0+cw*.5,y+14*u,11.5*u,'#e9dcff','center',700);ch.forEach((w,i)=>button(x0+(i+1)*(cw+8*u),y,cw,28*u,w.name,()=>{NAMEED=null;whoSet(N.p,w.id);toast(`Welcome back, ${w.name}!`)},'#ffe08a'));y+=36*u}}
  button(SW/2-bw*1.5-6*u,y,bw,bh,'Cancel',()=>{NAMEED=null},'#c9c2d2');button(SW/2-bw/2,y,bw,bh,'Done',nameDone,'#9ef2c8');
  if(N.id&&N.id!=='p1'){const armed=N.del&&performance.now()-N.delT<3500;if(!armed)N.del=0;button(SW/2+bw/2+6*u,y,bw,bh,armed?'Tap again':'Delete player',nameDelete,'#ff8fa3')}
- if(!N.busy&&!N.step&&!N.ask){y+=bh+8*u;button(SW/2-bw,y,bw*2,bh,N.id?'💾 Save character':'📂 Load player profile',()=>codeBox(!!N.id,N.id,N.p),'#ffe9a8')}
+ if(!N.busy&&!N.step&&!N.ask){y+=bh+8*u;button(SW/2-bw,y,bw*2,bh,N.id?'💾 Save character':'📂 Load from a save code',()=>codeBox(!!N.id,N.id,N.p),'#ffe9a8')}
  if(N.id&&osOn()){const w=whoS().list.find(x=>x.id===N.id)||{};y+=bh+8*u;if(w.ck)txt(`☁ ${w.name} is saved online`,SW/2,y+bh/2,13*u,'#9ef2c8','center',700);else button(SW/2-bw,y,bw*2,bh,'☁ Save online with a PIN',()=>{const nm=nameCase(N.txt.trim()).slice(0,10);if(!nm)return;w.name=nm;N.step='pin';N.nm=nm;N.pin='';N.cur=0},'#9ef2c8')}
  txt(inputKind==='pad'?`${PL('A')} type · ${PL('B')} erase · ${PL('ST')} done`:inputKind==='touch'?'Tap the letters':'Type your name · Enter when done',SW/2,Math.min(SH-SAFE.b-8*u,y+bh+16*u),10.5*u,'rgba(233,220,255,.6)','center',500)}
 // the profile pill on a players-screen card
@@ -6023,6 +6025,10 @@ function lkOf(who,el){return who&&who!=='p1'?who+':'+el:el}
 function elK(k){if(!k)return 'ember';if(k[0]==='@'){const p=G&&G.players&&G.players.find(q=>'@'+q.netId===k);return p?p.el:'ember'}return k.split(':').pop()}
 function budName(){const k=budEl(),el=elK(k),who=k.includes(':')?k.slice(0,k.lastIndexOf(':')):'p1',many=whoS().list.length>1;return (many?whoName(who)+' · ':'')+(EL[el]?EL[el].name:el)}
 function myBudL(el,who){const D=SAVE.bud;if(!D||!D.load)return [];const L=D.load[lkOf(who,el)]||[];return L.filter(id=>(D.own||[]).includes(id)).slice(0,3)}
+// players already on this device that a new player could be instead (not in use by someone else on this screen)
+function nameChips(){const N=NAMEED;if(!N||N.id||N.step)return [];const used=G&&G.players?G.players.filter(q=>!q.net&&q!==N.p).map(q=>q.who||'p1'):[];return whoS().list.filter(w=>!used.includes(w.id)&&w.id!==(N.p&&N.p.who)&&!(w.id==='p1'&&w.name==='Player 1')).slice(0,4)}
+// ask the browser to keep this site's saves (helps phones that clear old website data)
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(ok=>{if(!ok)navigator.storage.persist().catch(()=>{})}).catch(()=>{})}catch(e){}
 /*@@part 13-forge-lumens-map.js@@*/function drawShop(){const u=uiS(),t=performance.now()/1000,C=cosData();ctx.setTransform(DPR,0,0,DPR,0,0);const W=Math.min(980*u,SW-SAFE.l-SAFE.r-24),x0=(SW-W)/2,top=SAFE.t+10;
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(buildSheet(x0,W),0,0);ctx.restore();
  const bh0=30*u;button(x0+6*u,top+7*u,78*u,bh0,shopFrom==='hub'&&G?'‹ Back':'‹ Map',shopBack,'#c58cff');
