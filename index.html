@@ -5765,9 +5765,9 @@ function netTick(dt){if(!NET||!NET.role)return;const now=performance.now();
   if(G&&(mode==='play'||mode==='perk'||mode==='pause'||mode==='win'||mode==='over'||mode==='cook'||mode==='tree'||mode==='slots'||mode==='shop'||mode==='forge'||mode==='feed'||mode==='buddies'||mode==='story'||mode==='net'||mode==='lobby')){try{const S=netSnap();NET.tr.send(null,S)}catch(e){console.error(e)}}else{NET.tr.send(null,{t:'m',m:mode})}}}
 /* ---- guest ---- */
 function netJoin(code){netStop();NET.kind=netKind();NET.role='guest';NET.code=code;NET.ui='joining';NET.msg='Connecting…';NET.objs={};NET.cont={};NET.seenT=performance.now();const tr=NET.tr=netTr();
- const W=myWho(),d=KN(NET.el,W)||{},nm=W==='p1'&&whoName(W)==='Player 1'?EL[NET.el].name:whoName(W);NET.who=W;tr.open(code,false,{open(){NET.msg='Joining…';tr.send(null,{t:'hello',el:NET.el,name:nm,data:{lv:d.lv||1,xp:d.xp||0,pts:d.pts||0,up:d.up||[0,0,0],tree:d.tree||{}}})},msg:(f,m)=>netGuestMsg(m),leave:()=>{if(NET.role==='guest'){netLeave();toast('The host closed the game')}},err:e=>{NET.msg=String(e);NET.ui='join';NET.role=null}})}
+ const W=NET.retry&&NET.who?NET.who:myWho(),live=NET.retry&&G&&G.players&&G.players.find(p=>p.netId===NET.myId),d=live&&live.lv?{lv:live.lv,xp:live.xp,pts:live.pts,up:live.up,tree:live.tree}:KN(NET.el,W)||{},nm=W==='p1'&&whoName(W)==='Player 1'?EL[NET.el].name:whoName(W);NET.who=W;tr.open(code,false,{open(){NET.msg='Joining…';tr.send(null,{t:'hello',el:NET.el,name:nm,data:{lv:d.lv||1,xp:d.xp||0,pts:d.pts||0,up:d.up||[0,0,0],tree:d.tree||{}}})},msg:(f,m)=>{if(NET.tr===tr)netGuestMsg(m)},leave:()=>{if(NET.tr===tr&&NET.role==='guest'){netLeave();toast('The host closed the game')}},err:e=>{if(NET.tr!==tr)return;if(NET.retry){NET.role='guest';netLeave();toast("Couldn't reach the host again · back at the cave");return}NET.msg=String(e);NET.ui='join';NET.role=null}})}
 function netGuestMsg(m){if(!m||!m.t)return;NET.seenT=performance.now();
- if(m.t==='lv'){NET.myId=m.you;const L=m.id==='hub'?HUB:LEVELS[m.id];if(!L)return;seeded(m.seed|0,()=>buildLevel0(L));newGame0([{src:'net',el:NET.el}]);if(L===HUB)hubTorchFix();NET.objs={};NET.cont={};mode='play';NET.ui='joined';NET.msg='';G.toast=null;return}
+ if(m.t==='lv'){NET.myId=m.you;const L=m.id==='hub'?HUB:LEVELS[m.id];if(!L)return;seeded(m.seed|0,()=>buildLevel0(L));newGame0([{src:'net',el:NET.el}]);if(L===HUB)hubTorchFix();NET.objs={};NET.cont={};NET.pp=null;NET.retry=0;mode='play';NET.ui='joined';NET.msg='';G.toast=null;return}
  if(m.t==='s'){if(G&&LV)netApply(m);return}
  if(m.t==='m'){NET.hostMode=m.m;return}
  if(m.t==='prog'){const d=m.d||{};KNset(m.el,NET.who,Object.assign({},KN(m.el,NET.who)||{},{lv:d.lv,xp:d.xp,pts:d.pts,up:d.up,tree:d.tree}));writeSave();return}
@@ -5783,7 +5783,7 @@ function netApply(S){if(S.full){NET.objs={};NET.cont={}}
  NET.hostMode=S.m||'play';const me=G.players.find(p=>p.netId===NET.myId);if(me){me.src='kb'}}
 function guestUpdate(dt){G.time+=dt;if(kpress.has('Escape')||kpress.has('KeyP')||PADS.some(P=>P.pr[9])){mode='pause';return}
  netSendInput(dt);const k=1-Math.exp(-dt*16);for(const id in NET.objs){const o=NET.objs[id];if(o.__x!=null){o.x+=(o.__x-o.x)*k;if(Math.abs(o.__x-o.x)<.2){o.x=o.__x;o.__x=undefined}}if(o.__y!=null){o.y+=(o.__y-o.y)*k;if(Math.abs(o.__y-o.y)<.2){o.y=o.__y;o.__y=undefined}}}
- try{netPredict(dt)}catch(e){}updateParts(dt);if(G.shake>0)G.shake=Math.max(0,G.shake-dt*20);updateCam(dt);try{mmReveal(dt)}catch(e){}if(performance.now()-NET.seenT>10000){netLeave();toast('Lost the connection to the host')}}
+ try{netPredict(dt)}catch(e){}updateParts(dt);if(G.shake>0)G.shake=Math.max(0,G.shake-dt*20);updateCam(dt);try{mmReveal(dt)}catch(e){}if(performance.now()-NET.seenT>10000){if(!NET.retry&&NET.code){NET.retry=1;const c=NET.code;netJoin(c);NET.role='guest';toast('Lost the host for a moment · rejoining…')}else{NET.role='guest';netLeave();toast('Lost the connection to the host')}}}
 function netLocalPad(){let b=0,ax=[0,0,0,0];const set=i=>{b|=1<<i};const P=PADS[0];
  if(P&&inputKind==='pad'){ax=[0,1,2,3].map(i=>P.axes[i]||0);for(let i=0;i<17;i++)if(P.b[i]&&i!==8&&i!==9)set(i);return{b,ax}}
  let mx=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),my=(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);if(tstick.move){mx+=tstick.move.vx;my+=tstick.move.vy}
@@ -5795,7 +5795,9 @@ function netLocalPad(){let b=0,ax=[0,0,0,0];const set=i=>{b|=1<<i};const P=PADS[
  if(keys.has('Space')||keys.has('ShiftLeft')||keys.has('ShiftRight')||tDash)set(0);if(keys.has('KeyC')||tJump)set(1);if(keys.has('KeyE')||tSkill||mouse.rpress)set(2);if(keys.has('KeyQ')||keys.has('KeyR')||tSkill2)set(5);if(keys.has('KeyF')||tSkill3)set(3);if(tAlt)set(4);if(keys.has('KeyH'))set(12);
  return{b,ax}}
 function netSendInput(dt){const I=netLocalPad();NET.lastI=I;NET.latch|=I.b;NET.inT-=dt;const L=NET.sentI,chg=!L||L.b!==I.b||Math.abs(L.ax[0]-I.ax[0])+Math.abs(L.ax[1]-I.ax[1])>.25;if(NET.inT>0&&!(chg&&NET.inT<1/30-1/90))return;NET.sentI=I;NET.inT=1/30;NET.tr.send(null,{t:'in',b:NET.latch,a:I.ax.map(v=>Math.round(v*100)/100)});NET.latch=0}
-function netLeave(){const was=NET.role;netStop();if(was==='guest'){if(G)G.players=[];NET.objs={};NET.cont={};enterHub()}}
+function netLeave(){const was=NET.role;if(was==='guest'&&G&&G.players){const me=G.players.find(p=>p.netId===NET.myId),sv=KN(NET.el,NET.who);if(me&&me.lv&&(!sv||(me.xp||0)>(sv.xp||0)))try{KNset(NET.el,NET.who,{lv:me.lv,xp:me.xp,pts:me.pts,up:(me.up||[0,0,0]).slice(),tree:Object.assign({},me.tree||{})});writeSave()}catch(e){}}
+ netStop();NET.retry=0;if(was==='guest'){if(G)G.players=[];NET.objs={};NET.cont={};NET.pp=null;
+ const P=inputKind==='pad'?PADS.find(q=>!q.net):null;party=[{src:P?'pad'+P.index:'kb',el:ELS.includes(NET.el)?NET.el:'ember',who:NET.who||null}];enterHub()}}
 function netStop(){if(NET.tr){try{if(NET.role==='guest')NET.tr.send(null,{t:'bye'})}catch(e){}NET.tr.close()}if(NET.role==='host'&&G){G.players=G.players.filter(p=>!p.net);G.players.forEach((q,i)=>q.slot=i)}NET.tr=null;NET.role=null;NET.peers={};NET.nk=0}
 /* ---- screens ---- */
 function openNet(){NET.ui=NET.role==='host'?'host':NET.role==='guest'?'joined':'menu';NET.back=mode;mode='net';NET.typed=NET.typed||''}
