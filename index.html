@@ -806,7 +806,7 @@ let UI=[],UIprev=[];
 
 /* ---------- input ---------- */
 const keys=new Set(),kpress=new Set();
-addEventListener('keydown',e=>{audioInit();if(e.code==='KeyG'&&!e.repeat&&!NAMEED)setPx(!PXMODE);if(!keys.has(e.code))kpress.add(e.code);keys.add(e.code);inputKind='kb';if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'))return;audioInit();if(e.code==='KeyG'&&!e.repeat&&!NAMEED)setPx(!PXMODE);if(!keys.has(e.code))kpress.add(e.code);keys.add(e.code);inputKind='kb';if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();mouse.down=false;if(mode==='play')mode='pause'});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')mode='pause'});
@@ -901,7 +901,7 @@ function toast(s){G.toast={s,t:0,dur:1.9}}
 const SAVE_KEY='orbyMages.save.v1';let SAVE={};try{SAVE=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{}}catch(e){SAVE={}}
 /* ---------- v181 cloud save: progress follows your Claude account ---------- */
 const CLOUD={db:null,ref:null,st:'wait',busy:false,pend:false,last:'',tm:0,okT:0};
-function writeSave(){if(CLOUD.st!=='wait'&&!CLOUD.later)SAVE._t=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}if(CLOUD.ref){clearTimeout(CLOUD.tm);CLOUD.tm=setTimeout(cloudPush,2500)}else CLOUD.pend=true}
+function writeSave(){try{ocLater()}catch(e){}if(CLOUD.st!=='wait'&&!CLOUD.later)SAVE._t=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}if(CLOUD.ref){clearTimeout(CLOUD.tm);CLOUD.tm=setTimeout(cloudPush,2500)}else CLOUD.pend=true}
 function cloudPush(){if(!CLOUD.ref||CLOUD.later)return;if(CLOUD.busy){CLOUD.pend=true;return}const json=JSON.stringify(SAVE);if(json===CLOUD.last)return;if(json.length>250000){CLOUD.st='big';return}CLOUD.busy=true;
  CLOUD.ref.set({json,t:SAVE._t||Date.now(),v:1}).then(()=>{CLOUD.last=json;CLOUD.st='on';CLOUD.okT=performance.now()}).catch(e=>{CLOUD.st=e&&e.code==='quota_exceeded'?'full':e&&e.code==='invalid_argument'?'ro':'err'}).finally(()=>{CLOUD.busy=false;if(CLOUD.pend){CLOUD.pend=false;CLOUD.tm=setTimeout(cloudPush,3000)}})}
 function applySave(d,why){if(!d||typeof d!=='object')return false;SAVE=d;cosData();if(G&&G.players)for(const p of G.players){if(!p.net&&KN(p.el,p.who)){loadInto(p);recalc(p);p.hp=p.maxHp;p.mana=p.maxMana}}if(why)toast(why);return true}
@@ -1117,7 +1117,7 @@ function hubRect(id){const q=HR[id];return{x0:(q.x-1.5)*T,x1:(q.x+q.w+1.5)*T,y0:
 function hubGo(d){const back=HDOOR.find(q=>q.r===d.to&&q.to===d.r)||HDOOR.find(q=>q.r===d.to),g=hdPos(back),n=G.players.length;G.players.forEach((p,i)=>{if(back.s==='r'){p.x=g.xOut-(i%2)*14;p.y=g.yOut+(i-(n-1)/2)*30;p.aim=Math.PI}else{p.x=g.x+(i-(n-1)/2)*30;p.y=g.yOut+(i%2)*10;p.aim=back.s==='t'?Math.PI/2:-Math.PI/2}p.vx=p.vy=0;p.hubCd=.5;p.inv=Math.max(p.inv||0,.4);resolve(p,p.r)});if(G.buds)for(const u of G.buds){u.x=u.p.x;u.y=u.p.y-40}
  G.flash=.3;updateCam(0,true);toast(HR[d.to].n);sfx(300,.18,'sine',.04,.6);sfx(180,.25,'triangle',.03,1.6)}
 let hubWarp=0;
-function enterHub(){const fromMap=mode==='map';if(fromMap)setTimeout(storyHub,0);AMB.hub='rgb(214,186,184)';if(G)saveProgress();buildLevel(HUB);hubTorchFix();forgeNewCheck();const list=party.length?party:[{src:'kb',el:'ember',auto:true}];newGame(list);
+function enterHub(){try{if(osOn())setTimeout(osPullAll,300)}catch(e){}const fromMap=mode==='map';if(fromMap)setTimeout(storyHub,0);AMB.hub='rgb(214,186,184)';if(G)saveProgress();buildLevel(HUB);hubTorchFix();forgeNewCheck();const list=party.length?party:[{src:'kb',el:'ember',auto:true}];newGame(list);
  const [fx,fy]=HUBSPOT.fire;if(hubSpawn==='look'||hubSpawn==='portal'){const [ax,ay]=hubSpawn==='look'?hubP(12,2.3,'look'):hubP(6.5,1.7);G.players.forEach((p,i)=>{p.x=ax+(i-(G.players.length-1)/2)*34;p.y=ay+(i%2)*12;p.aim=-Math.PI/2;resolve(p,p.r)})}else{const [cx0,cy0]=hubP(6.5,4.4);G.players.forEach((p,i)=>{p.x=cx0+(i-(G.players.length-1)/2)*46;p.y=cy0+(i%2)*16;p.aim=Math.PI/2;resolve(p,p.r)})}hubSpawn='main';if(SAVE.meal&&SAVE.meal.used){delete SAVE.meal;for(const p of G.players)recalc(p)}G.players.forEach((p,i)=>{if(list[i]&&list[i].auto)p.auto=true});
  hubWarp=0;updateCam(0,true);G.banner=null;banner('Knights of Lumen','Home Base',2.6)}
 function hubNpcs(){const used=G.players.map(p=>p.el);return HUBSPOT.peds.filter(q=>!used.includes(q.el))}
@@ -5842,7 +5842,8 @@ var NAMEED=null,NEXTWHO=null;
 function whoS(){const s=SAVE.who||(SAVE.who={});if(!Array.isArray(s.list)||!s.list.length)s.list=[{id:'p1',name:'Player 1'}];s.kn=s.kn||{};s.slot=s.slot||[];return s}
 function whoName(id){const s=SAVE.who,l=s&&s.list;const w=l&&l.find(x=>x.id===id);return w?w.name:(id&&id!=='p1'?'Player':'Player 1')}
 function KN(el,who){if(!who||who==='p1')return SAVE[el];const k=SAVE.who&&SAVE.who.kn&&SAVE.who.kn[who];return k?k[el]:undefined}
-function KNset(el,who,d){if(!who||who==='p1'){SAVE[el]=d;return}const s=whoS();(s.kn[who]=s.kn[who]||{})[el]=d}
+function knStrip(d){if(!d)return '';const o=Object.assign({},d);delete o.t;return JSON.stringify(o)}
+function KNset(el,who,d,keepT){if(!keepT&&d){const prev=KN(el,who);d=Object.assign({},d);d.t=prev&&knStrip(prev)===knStrip(d)?(prev.t||0):Date.now()}if(!who||who==='p1'){SAVE[el]=d;return}const s=whoS();(s.kn[who]=s.kn[who]||{})[el]=d}
 function KNmax(el){let lv=(SAVE[el]&&SAVE[el].lv)||1;const s=SAVE.who;if(s&&s.kn)for(const k in s.kn){const d=s.kn[k]&&s.kn[k][el];if(d&&d.lv>lv)lv=d.lv}return lv}
 function whoUsed(p){return G&&G.players?G.players.filter(q=>q!==p&&!q.net).map(q=>q.who):[]}
 function whoDefault(i){const s=whoS(),ids=s.list.map(w=>w.id),used=G&&G.players?G.players.filter(q=>!q.net).map(q=>q.who):[];
@@ -5856,26 +5857,27 @@ function whoCycle(p,d){if(!LV||!LV.hub)return;const o=whoOpts(p),cur=p.whoNew?'n
  if(o[i]==='new'){p.whoNew=true;sfx(700,.06,'triangle',.03);return}p.whoNew=false;whoSet(p,o[i])}
 function whoEdit(p,isNew){if(!LV||!LV.hub)return;const id=isNew?null:p.who;NAMEED={p,id,txt:isNew?'':whoName(id),cur:0,del:0,t:0};p.whoNew=false;sfx(784,.08,'triangle',.04)}
 function nameCase(s){return s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())}
-function nameDone(){const N=NAMEED;if(!N)return;NAMEED=null;const nm=nameCase(N.txt.trim()).slice(0,10);if(!nm){sfx(300,.08,'triangle',.03);return}const s=whoS();
- if(N.id){const w=s.list.find(x=>x.id===N.id);if(w)w.name=nm;writeSave();toast('Renamed to '+nm)}
+function nameDone(){const N=NAMEED;if(!N)return;if(N.step==='pin')return pinDone();const nm0=nameCase(N.txt.trim()).slice(0,10);if(nm0&&!N.id&&osOn()&&!N.skip){N.step='pin';N.nm=nm0;N.pin='';N.cur=0;sfx(784,.08,'triangle',.04);return}
+ NAMEED=null;const nm=nm0;if(!nm){sfx(300,.08,'triangle',.03);return}const s=whoS();
+ if(N.id){const w=s.list.find(x=>x.id===N.id);if(w&&w.ck&&w.name!==nm){toast(`${w.name} is saved online, so the name stays`);return}if(w)w.name=nm;writeSave();toast('Renamed to '+nm)}
  else{const id='w'+Date.now().toString(36);s.list.push({id,name:nm});s.kn[id]={};whoSet(N.p,id);toast(`Welcome, ${nm}! Your knights start at level 1`)}
  sfx(988,.14,'triangle',.05)}
 function nameDelete(){const N=NAMEED;if(!N||!N.id||N.id==='p1')return;if(!N.del){N.del=1;N.delT=performance.now();sfx(600,.06,'square',.03);return}
- const s=whoS(),nm=whoName(N.id);s.list=s.list.filter(w=>w.id!==N.id);delete s.kn[N.id];s.slot=s.slot.map(x=>x===N.id?null:x);
+ const s=whoS(),nm=whoName(N.id),wasOn=!!(s.list.find(w=>w.id===N.id)||{}).ck;s.list=s.list.filter(w=>w.id!==N.id);delete s.kn[N.id];s.slot=s.slot.map(x=>x===N.id?null:x);
  for(const q of G.players)if(q.who===N.id){q.who=null;whoSet(q,whoOpts(q).find(x=>x!=='new')||'p1')}
- NAMEED=null;writeSave();toast(nm+"'s knights were deleted");sfx(330,.2,'triangle',.05,.5)}
+ NAMEED=null;writeSave();toast(wasOn?nm+" was removed from this device · the online save is kept":nm+"'s knights were deleted");sfx(330,.2,'triangle',.05,.5)}
 const NKEYS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['␣','⌫','✓']);
-function nameKey(k){const N=NAMEED;if(!N)return;N.del=0;if(k==='✓')return nameDone();if(k==='⌫'){N.txt=N.txt.slice(0,-1);return}if(N.txt.length>=10)return;N.txt+=k==='␣'?' ':k;sfx(880,.03,'triangle',.02)}
+function nameKey(k){const N=NAMEED;if(!N)return;N.del=0;if(N.step==='pin'){if(k==='✓')return pinDone();if(k==='⌫'){N.pin=N.pin.slice(0,-1);return}if(/^[0-9]$/.test(k)&&N.pin.length<4){N.pin+=k;sfx(880,.03,'triangle',.02)}return}if(k==='✓')return nameDone();if(k==='⌫'){N.txt=N.txt.slice(0,-1);return}if(N.txt.length>=10)return;N.txt+=k==='␣'?' ':k;sfx(880,.03,'triangle',.02)}
 const nameStick={};
-function updateName(dt){const N=NAMEED;if(!N)return;N.t+=dt;if(N.t<.2)return;const C=7,n=NKEYS.length;
- for(const code of kpress){if(code==='Escape'){NAMEED=null;return}if(code==='Enter'||code==='NumpadEnter'){nameDone();return}if(code==='Backspace'){nameKey('⌫');continue}if(code==='Space'){nameKey('␣');continue}const m=/^Key([A-Z])$/.exec(code);if(m)nameKey(m[1])}
+function updateName(dt){const N=NAMEED;if(!N||CODEBOX)return;N.t+=dt;if(N.t<.2)return;const pin=N.step==='pin',KS=pin?PKEYS:NKEYS,C=pin?3:7,n=KS.length;
+ for(const code of kpress){if(code==='Escape'){NAMEED=null;return}if(pin){const m=/^(?:Digit|Numpad)([0-9])$/.exec(code);if(m){nameKey(m[1]);continue}if(code==='Backspace'){nameKey('⌫');continue}if(code==='Enter'||code==='NumpadEnter'){pinDone();return}continue}if(code==='Enter'||code==='NumpadEnter'){nameDone();return}if(code==='Backspace'){nameKey('⌫');continue}if(code==='Space'){nameKey('␣');continue}const m=/^Key([A-Z])$/.exec(code);if(m)nameKey(m[1])}
  const P=PADS.find(q=>'pad'+q.index===N.p.src)||(N.p.src==='kb'?null:PADS[0]);if(!P)return;
  const ax=P.axes[0]||0,ay=P.axes[1]||0,was=nameStick.on;nameStick.on=Math.abs(ax)>.6||Math.abs(ay)>.6;
  let dx=(P.pr[14]?-1:0)+(P.pr[15]?1:0),dy=(P.pr[12]?-1:0)+(P.pr[13]?1:0);if(!was&&nameStick.on){if(Math.abs(ax)>Math.abs(ay))dx=Math.sign(ax);else dy=Math.sign(ay)}
  if(dx)N.cur=(N.cur+dx+n)%n;if(dy){let c=N.cur+dy*C;if(c<0)c+=Math.ceil(n/C)*C;if(c>=n)c=c%C;N.cur=Math.min(n-1,c)}
- if(P.pr[0])nameKey(NKEYS[N.cur]);if(P.pr[1])nameKey('⌫');if(P.pr[9])nameDone();if(P.pr[8]){NAMEED=null}}
-function drawName(){const N=NAMEED;if(!N)return;const u=uiS(),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);UI.push({x:0,y:0,w:SW,h:SH,fn:()=>{}});c.fillStyle='rgba(12,7,18,.9)';c.fillRect(0,0,SW,SH);
- const C=7,rows=Math.ceil(NKEYS.length/C),gw=Math.min(52*u,(SW-SAFE.l-SAFE.r-40)/C-4*u,(SH-SAFE.t-SAFE.b-150*u)/rows-4*u),W=C*(gw+4*u)-4*u,x0=(SW-W)/2;
+ if(P.pr[0])nameKey(KS[N.cur]);if(P.pr[1])nameKey('⌫');if(P.pr[9])nameDone();if(P.pr[8]){NAMEED=null}}
+function drawName(){const N=NAMEED;if(!N)return;const u=uiS(),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);UI.push({x:0,y:0,w:SW,h:SH,fn:()=>{}});c.fillStyle='rgba(12,7,18,.9)';c.fillRect(0,0,SW,SH);if(N.step==='pin')return drawPin();
+ const C=7,rows=Math.ceil(NKEYS.length/C),gw=Math.min(52*u,(SW-SAFE.l-SAFE.r-40)/C-4*u,(SH-SAFE.t-SAFE.b-200*u)/rows/.8-4*u),W=C*(gw+4*u)-4*u,x0=(SW-W)/2;
  let y=SAFE.t+14*u;txt(N.id?'Rename player':"New player — what's your name?",SW/2,y+12*u,18*u,'#ffc23a','center',700);y+=30*u;
  rr(c,x0,y,W,40*u,12*u);c.fillStyle='rgba(40,28,56,.95)';c.fill();c.strokeStyle='#ffd84a';c.lineWidth=2;c.stroke();
  const blink=Math.floor(performance.now()/450)%2;txt((N.txt?nameCase(N.txt):'')+(blink?'|':' '),SW/2,y+20*u,22*u,N.txt?'#fff6d8':'rgba(255,246,216,.5)','center',700);y+=50*u;
@@ -5885,9 +5887,11 @@ function drawName(){const N=NAMEED;if(!N)return;const u=uiS(),c=ctx;c.setTransfo
  y+=rows*(gw*.8+4*u)+8*u;const bw=Math.min(150*u,(W-8*u)/3),bh=34*u;
  button(SW/2-bw*1.5-6*u,y,bw,bh,'Cancel',()=>{NAMEED=null},'#c9c2d2');button(SW/2-bw/2,y,bw,bh,'Done',nameDone,'#9ef2c8');
  if(N.id&&N.id!=='p1'){const armed=N.del&&performance.now()-N.delT<3500;if(!armed)N.del=0;button(SW/2+bw/2+6*u,y,bw,bh,armed?'Tap again':'Delete player',nameDelete,'#ff8fa3')}
- txt(inputKind==='pad'?`${PL('A')} type · ${PL('B')} erase · ${PL('ST')} done`:inputKind==='touch'?'Tap the letters':'Type your name · Enter when done',SW/2,Math.min(SH-SAFE.b-10*u,y+bh+16*u),10.5*u,'rgba(233,220,255,.6)','center',500)}
+ if(!N.busy&&!N.step){y+=bh+8*u;button(SW/2-bw,y,bw*2,bh,N.id?'📋 Get save code':'📋 Load a save code',()=>codeBox(!!N.id,N.id,N.p),'#ffe9a8')}
+ if(N.id&&osOn()){const w=whoS().list.find(x=>x.id===N.id)||{};y+=bh+8*u;if(w.ck)txt(`☁ ${w.name} is saved online`,SW/2,y+bh/2,13*u,'#9ef2c8','center',700);else button(SW/2-bw,y,bw*2,bh,'☁ Save online with a PIN',()=>{const nm=nameCase(N.txt.trim()).slice(0,10);if(!nm)return;w.name=nm;N.step='pin';N.nm=nm;N.pin='';N.cur=0},'#9ef2c8')}
+ txt(inputKind==='pad'?`${PL('A')} type · ${PL('B')} erase · ${PL('ST')} done`:inputKind==='touch'?'Tap the letters':'Type your name · Enter when done',SW/2,Math.min(SH-SAFE.b-8*u,y+bh+16*u),10.5*u,'rgba(233,220,255,.6)','center',500)}
 // the profile pill on a players-screen card
-function drawWhoPill(p,x,y,w,u){const c=ctx,hub=LV&&LV.hub,nm=p.whoNew?'+ New player':whoName(p.who),h=22*u,pw=Math.min(w-16*u,Math.max(90*u,(nm.length*8+56)*u)),px=x+(w-pw)/2;
+function drawWhoPill(p,x,y,w,u){const c=ctx,hub=LV&&LV.hub,nm=p.whoNew?'+ New player':((whoS().list.find(w=>w.id===p.who)||{}).ck&&osOn()?'☁ ':'')+whoName(p.who),h=22*u,pw=Math.min(w-16*u,Math.max(90*u,(nm.length*8+56)*u)),px=x+(w-pw)/2;
  rr(c,px,y,pw,h,h/2);c.fillStyle=p.whoNew?'rgba(158,242,200,.18)':'rgba(255,216,74,.14)';c.fill();c.strokeStyle=p.whoNew?'#9ef2c8':'rgba(255,216,74,.6)';c.lineWidth=1.5;c.stroke();
  fitTxt((hub?'‹  ':'')+nm+(hub?'  ›':''),px+pw/2,y+h/2,12*u,pw-10*u,p.whoNew?'#9ef2c8':'#ffe9a8','center',700);
  if(hub){UI.push({x:px-6*u,y:y-6*u,w:pw*.28+6*u,h:h+12*u,fn:()=>whoCycle(p,-1)});UI.push({x:px+pw*.72,y:y-6*u,w:pw*.28+6*u,h:h+12*u,fn:()=>whoCycle(p,1)});UI.push({x:px+pw*.28,y:y-6*u,w:pw*.44,h:h+12*u,fn:()=>whoEdit(p,!!p.whoNew)})}}
@@ -5901,9 +5905,88 @@ function whoMoveBtns(){const out=[],now=performance.now()/1000;if(!G||!LV||!LV.h
   const armed=MOVEARM&&MOVEARM.p===p&&now-MOVEARM.t<4,from=whoName('p1'),to=whoName(p.who);
   out.push([armed?`Tap again: ${to} takes ${from}'s ${EL[p.el].name}`:`Give ${from}'s ${EL[p.el].name} (Lv ${src.lv}) to ${to}`,()=>{
    if(!(MOVEARM&&MOVEARM.p===p&&performance.now()/1000-MOVEARM.t<4)){MOVEARM={p,t:performance.now()/1000};sfx(600,.06,'square',.03);return}
-   MOVEARM=null;saveProgress();KNset(p.el,p.who,JSON.parse(JSON.stringify(SAVE[p.el])));SAVE[p.el]={xp:0,lv:1,pts:0,up:[0,0,0],tree:{}};becomeMage(p,p.el);writeSave();
+   MOVEARM=null;saveProgress();KNset(p.el,p.who,JSON.parse(JSON.stringify(SAVE[p.el])));KNset(p.el,'p1',{xp:0,lv:1,pts:0,up:[0,0,0],tree:{}});becomeMage(p,p.el);writeSave();
    toast(`${to} now has ${EL[p.el].name} at level ${p.lv}`);sfx(988,.14,'triangle',.05)},'#ffe9a8'])}
  return out}
+/* ---------- v195 online saves: a name + 4-digit PIN keeps a player's knights online (GitHub link only) ----------
+ Firebase Realtime Database over plain REST: /kol/<key>.json = {d: JSON {n:name, k:{el:knight}}, t}.
+ key = SHA-256(lowercase name + '|' + PIN), so only someone who knows both can find the save. Each knight carries t (last changed);
+ when two copies meet, the newer knight wins. */
+const KOLDB='';
+const OS={url:'',busy:0,last:{},tm:0,err:0};
+try{const q=new URLSearchParams(location.search).get('db');OS.url=(q||KOLDB||'').replace(/\/$/,'')}catch(e){OS.url=KOLDB}
+function osOn(){return !!OS.url&&!/claude|anthropic/i.test(location.hostname)}
+async function osKey(name,pin){const b=new TextEncoder().encode(name.trim().toLowerCase()+'|'+pin+'|knights-of-lumen');const h=await crypto.subtle.digest('SHA-256',b);return Array.from(new Uint8Array(h)).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function osGet(k){const r=await fetch(`${OS.url}/kol/${k}.json`,{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);return await r.json()}
+async function osPut(k,body){const r=await fetch(`${OS.url}/kol/${k}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('http '+r.status)}
+function osPayload(id){const k={};for(const el of ELS){const d=KN(el,id);if(d)k[el]=d}return JSON.stringify({n:whoName(id),k})}
+function osMerge(id,rem){let pl=null;try{pl=JSON.parse(rem&&rem.d||'null')}catch(e){}if(!pl||!pl.k)return 0;let n=0;
+ for(const el in pl.k){if(!ELS.includes(el))continue;const r=pl.k[el],l=KN(el,id);if(r&&(!l||(r.t||0)>(l.t||0))){KNset(el,id,r,true);n++}}
+ if(n&&G&&G.players&&LV&&LV.hub)for(const q of G.players)if(!q.net&&q.who===id)becomeMage(q,q.el);
+ if(n)writeSave();return n}
+function ocLater(){if(!osOn())return;clearTimeout(OS.tm);OS.tm=setTimeout(osPushAll,4000)}
+async function osPushAll(){if(!osOn())return;if(OS.busy){ocLater();return}OS.busy=1;try{for(const w of whoS().list){if(!w.ck)continue;const d=osPayload(w.id);if(OS.last[w.ck]===d)continue;await osPut(w.ck,{d,t:Date.now()});OS.last[w.ck]=d;OS.err=0}}catch(e){OS.err=1}OS.busy=0}
+async function osPullAll(){if(!osOn())return;for(const w of whoS().list.slice()){if(!w.ck)continue;try{const rem=await osGet(w.ck);if(rem){const n=osMerge(w.id,rem);if(n)toast(`${w.name}'s newer knights loaded from the online save`)}OS.err=0}catch(e){OS.err=1}}ocLater()}
+setTimeout(osPullAll,1500);
+// link a player to name + PIN: loads the online save if there is one, otherwise starts one
+async function osLink(p,id,name,pin){const s=whoS();let key;try{key=await osKey(name,pin)}catch(e){toast("Online saves need the game's https link");return}
+ let rem=null;try{rem=await osGet(key)}catch(e){toast("Couldn't reach online saves. Check the internet and try again");return}
+ if(!id){const have=s.list.find(w=>w.ck===key);if(have){whoSet(p,have.id);if(rem)osMerge(have.id,rem);toast(`Welcome back, ${have.name}!`);return}
+  id='w'+Date.now().toString(36);s.list.push({id,name,ck:key});s.kn[id]={};if(rem){osMerge(id,rem);try{const pl=JSON.parse(rem.d);if(pl.n)s.list.find(w=>w.id===id).name=pl.n}catch(e){}}whoSet(p,id)}
+ else{const w=s.list.find(x=>x.id===id);if(!w)return;w.name=name;w.ck=key;if(rem)osMerge(id,rem)}
+ writeSave();OS.last[key]=null;osPushAll();
+ const nm=whoName(id),best=Math.max(1,...ELS.map(el=>(KN(el,id)||{}).lv||1));
+ toast(rem?`Found ${nm}'s online save! Best knight Lv ${best}`:`${nm}'s knights are now saved online · use ${nm} + your PIN on any device`);if(G&&G.toast)G.toast.dur=5;sfx(988,.14,'triangle',.05);setTimeout(()=>sfx(1318,.18,'triangle',.05),120)}
+const PKEYS=['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+function pinDone(){const N=NAMEED;if(!N||N.busy)return;if(N.pin.length<4){sfx(300,.08,'triangle',.03);return}
+ const nm=N.id?(whoS().list.find(w=>w.id===N.id)||{}).name||N.nm:N.nm;N.busy=1;osLink(N.p,N.id,nm,N.pin).finally(()=>{if(NAMEED===N)NAMEED=null})}
+function drawPin(){const N=NAMEED,u=uiS(),c=ctx,C=3,rows=4,gw=Math.min(64*u,(SH-SAFE.t-SAFE.b-190*u)/rows/.8-4*u),W=C*(gw+4*u)-4*u,x0=(SW-W)/2;
+ let y=SAFE.t+12*u;const nm=N.id?whoName(N.id):N.nm;
+ txt(`${nm}: pick a 4-digit PIN`,SW/2,y+12*u,18*u,'#ffc23a','center',700);y+=28*u;
+ fitTxt(`Use ${nm} + this PIN on any phone or TV to load ${nm}'s knights. Already saved online? Enter the same PIN.`,SW/2,y+6*u,11.5*u,SW-SAFE.l-SAFE.r-30,'rgba(233,220,255,.75)','center',500);y+=20*u;
+ for(let i=0;i<4;i++){const bx=SW/2+(i-2)*40*u+4*u;rr(c,bx,y,32*u,38*u,9*u);c.fillStyle='rgba(40,28,56,.95)';c.fill();c.strokeStyle=i===N.pin.length&&!N.busy?'#ffd84a':'rgba(255,216,74,.35)';c.lineWidth=2;c.stroke();if(N.pin[i])txt(N.pin[i],bx+16*u,y+19*u,20*u,'#fff6d8','center',700)}
+ y+=48*u;if(N.busy){txt('Checking online saves…',SW/2,y+30*u,15*u,'#9ef2c8','center',700);return}
+ PKEYS.forEach((k,i)=>{const x=x0+(i%C)*(gw+4*u),yy=y+Math.floor(i/C)*(gw*.8+4*u),sel=i===N.cur&&inputKind==='pad';rr(c,x,yy,gw,gw*.8,9*u);
+  c.fillStyle=k==='✓'?'rgba(80,200,140,.9)':k==='⌫'?'rgba(200,90,90,.8)':'rgba(255,255,255,.1)';c.fill();if(sel){c.strokeStyle='#ffd84a';c.lineWidth=3;c.stroke()}
+  txt(k,x+gw/2,yy+gw*.4,18*u,'#fff','center',700,false);UI.push({x,y:yy,w:gw,h:gw*.8,fn:()=>{N.cur=i;nameKey(k)}})});
+ y+=rows*(gw*.8+4*u)+8*u;const bw=Math.min(150*u,(SW-40)/3),bh=32*u;
+ button(SW/2-bw*1.5-6*u,y,bw,bh,'Back',()=>{N.step=null;N.pin=''},'#c9c2d2');button(SW/2-bw/2,y,bw,bh,'Done',pinDone,'#9ef2c8');
+ if(!N.id)button(SW/2+bw/2+6*u,y,bw,bh,'Skip',()=>{N.skip=1;N.step=null;nameDone()},'#ffe9a8')}
+/* ---------- v195 save codes: one player's knights as a text code to copy, text and paste on another device ---------- */
+let CODEBOX=null;
+function b64u(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function zpipe(bytes,C){const s=new Blob([bytes]).stream().pipeThrough(new C('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function codeMake(id){const k={};for(const el of ELS){const d=KN(el,id);if(!d||(!(d.lv>1)&&!(d.xp>0)))continue;const o={l:d.lv||1,x:d.xp||0,p:d.pts||0,t:Math.round((d.t||0)/1000)};if(d.tree&&Object.keys(d.tree).length)o.r=d.tree;if(d.up&&d.up.some(v=>v))o.u=d.up;k[el]=o}
+ const raw=new TextEncoder().encode(JSON.stringify({v:1,n:whoName(id),k}));
+ if(typeof CompressionStream!=='undefined'){try{return 'KOL-Z'+b64u(await zpipe(raw,CompressionStream))}catch(e){}}return 'KOL-J'+b64u(raw)}
+async function codeRead(code){code=String(code||'').replace(/\s+/g,'');const m=/KOL-([ZJ])([A-Za-z0-9_-]+)/.exec(code);if(!m)throw 0;let b=unb64u(m[2]);if(m[1]==='Z'){if(typeof DecompressionStream==='undefined')throw 1;b=await zpipe(b,DecompressionStream)}
+ const o=JSON.parse(new TextDecoder().decode(b));if(!o||!o.n||!o.k)throw 0;const k={};for(const el in o.k){if(!ELS.includes(el))continue;const d=o.k[el];k[el]={lv:Math.min(MAXLV,Math.max(1,d.l|0)),xp:Math.max(0,+d.x||0),pts:Math.max(0,d.p|0),up:Array.isArray(d.u)?d.u:[0,0,0],tree:d.r&&typeof d.r==='object'?d.r:{},t:(d.t||0)*1000}}return {n:nameCase(String(o.n)).slice(0,10),k}}
+// put a code's knights on this device: an existing player with the same name gets any newer knights, otherwise a new player is made
+function codeApply(p,c){const s=whoS();let w=s.list.find(x=>x.name.toLowerCase()===c.n.toLowerCase()),made=0;if(!w){w={id:'w'+Date.now().toString(36),name:c.n};s.list.push(w);s.kn[w.id]={};made=1}
+ let n=0;for(const el in c.k){const r=c.k[el],l=KN(el,w.id);if(!l||!(l.lv>1)||(r.t||0)>=(l.t||0)){KNset(el,w.id,r,true);n++}}
+ if(p&&p.who!==w.id)whoSet(p,w.id);else if(p)becomeMage(p,p.el);writeSave();
+ const best=Math.max(1,...ELS.map(el=>(KN(el,w.id)||{}).lv||1));toast(made?`Welcome, ${w.name}! ${n} knight${n===1?'':'s'} loaded · best Lv ${best}`:`${w.name}'s knights updated from the code · best Lv ${best}`);if(G&&G.toast)G.toast.dur=5;sfx(988,.14,'triangle',.05);setTimeout(()=>sfx(1318,.18,'triangle',.05),120)}
+function codeClose(){if(CODEBOX){CODEBOX.remove();CODEBOX=null}try{cvs.focus()}catch(e){}}
+function codeBox(give,id,p){codeClose();const d=document.createElement('div');CODEBOX=d;
+ d.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(12,7,18,.92);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Fredoka,Nunito,system-ui,sans-serif';
+ const nm=give?whoName(id):'';
+ d.innerHTML=`<div style="width:min(520px,100%);background:#251a31;border:2px solid #ffc23a;border-radius:18px;padding:16px;color:#f4ecff;display:flex;flex-direction:column;gap:10px">
+  <div style="font-size:20px;font-weight:700;color:#ffc23a">${give?`${nm}'s save code`:'Load a save code'}</div>
+  <div style="font-size:14px;color:#d9ccef;line-height:1.35">${give?`Copy or share this code, then on the other phone or TV open <b>Who's playing?</b>, pick <b>+ New player</b> and tap <b>Load a save code</b>. Make a new code whenever ${nm} levels up.`:'Paste a save code someone sent you. Their knights join this device under their name.'}</div>
+  <textarea ${give?'readonly':''} spellcheck="false" autocapitalize="off" autocomplete="off" style="width:100%;box-sizing:border-box;height:${give?96:120}px;border-radius:12px;border:1.5px solid #ffd84a;background:#170f20;color:#fff6d8;font:13px ui-monospace,Menlo,monospace;padding:10px;resize:none;word-break:break-all">${give?'Making code…':''}</textarea>
+  <div class="msg" style="font-size:14px;color:#9ef2c8;min-height:18px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"></div></div>`;
+ const ta=d.querySelector('textarea'),row=d.querySelectorAll('div')[4].parentNode.lastElementChild,msg=d.querySelector('.msg');
+ const btn=(t,col,fn)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText=`font:700 16px Fredoka,Nunito,system-ui,sans-serif;padding:10px 16px;border-radius:12px;border:0;background:${col};color:#251a31;cursor:pointer`;b.onclick=fn;row.appendChild(b);return b};
+ btn(give?'Close':'Cancel','#c9c2d2',codeClose);
+ if(give){codeMake(id).then(c=>{ta.value=c;
+   btn('Copy','#ffe9a8',async()=>{try{await navigator.clipboard.writeText(c);msg.textContent='Copied! Paste it into a text to yourself.'}catch(e){ta.focus();ta.select();msg.textContent='Selected. Copy it with your device’s Copy.'}});
+   if(navigator.share)btn('Share','#9ef2c8',async()=>{try{await navigator.share({title:`${nm}'s Knights of Lumen save`,text:c})}catch(e){}})}).catch(()=>{ta.value='';msg.textContent="Couldn't make a code here"})}
+ else{if(navigator.clipboard&&navigator.clipboard.readText)btn('Paste','#ffe9a8',async()=>{try{ta.value=await navigator.clipboard.readText()}catch(e){ta.focus();msg.textContent='Tap the box, then Paste'}});
+  btn('Load','#9ef2c8',async()=>{try{const c=await codeRead(ta.value);codeClose();NAMEED=null;codeApply(p,c)}catch(e){msg.style.color='#ff8fa3';msg.textContent=e===1?'This browser is too old to read save codes':"That isn't a whole save code. Check you copied all of it"}});setTimeout(()=>ta.focus(),50)}
+ for(const ev of ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointerup','pointermove','mousedown','mouseup','mousemove','click','keydown','keyup','wheel','contextmenu','selectstart','dragstart','gesturestart','dblclick','copy','cut','paste','beforeinput','input'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+ document.body.appendChild(d)}
 /*@@part 13-forge-lumens-map.js@@*/function drawShop(){const u=uiS(),t=performance.now()/1000,C=cosData();ctx.setTransform(DPR,0,0,DPR,0,0);const W=Math.min(980*u,SW-SAFE.l-SAFE.r-24),x0=(SW-W)/2,top=SAFE.t+10;
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(buildSheet(x0,W),0,0);ctx.restore();
  const bh0=30*u;button(x0+6*u,top+7*u,78*u,bh0,shopFrom==='hub'&&G?'‹ Back':'‹ Map',shopBack,'#c58cff');
@@ -6404,7 +6487,7 @@ enterHub();mode='title';G.banner=null;requestAnimationFrame(frame);
 if(!navigator.webdriver&&window.LamppIntro){const skipKey=e=>{const w=document.getElementById('introWrap');if(w)w.dispatchEvent(new PointerEvent('pointerdown'));e.preventDefault();e.stopImmediatePropagation()};addEventListener('keydown',skipKey,true);
  const nudge=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('900 30px Cinzel'),document.fonts.load('700 17px Cinzel')]).catch(()=>{}):Promise.resolve();
  LamppIntro.play().then(()=>{removeEventListener('keydown',skipKey,true);keys.clear&&keys.clear();titleT=0})}
-window.__orby={dropIn,whoMoveBtns,whoS,KN,whoSet,whoCycle,whoEdit,nameKey,nameDone,openLobby,saveProgress,get NAMEED(){return NAMEED},netHost,netJoin,netLeave,get NET(){return NET},openNet,openFeed,feedGo,lumEmote,lumL,get FD(){return FD},EMO,writeSave,getSave:()=>SAVE,CLOUD,TN,RING,ringSpent,ringOpen,buyNode,tState,tMax,openTree,bladeTick,openWard,get shopWard(){return shopWard},plantSprout,openFeed,get FD(){return FD},lumL,hurt,openForge,get FG(){return FG},fData,FORGE,get SL(){return SL},slotPay,closeSlots,get cam(){return cam},tieChop,tieList,restart,syncUp,damage,addXp,get storyQ(){return storyQ},set storyQ(v){storyQ=v},makeFeats,gateOpen,get ROOMS(){return ROOMS},castAlt,ALT,CAPS,openCook,get CK(){return CK},ckStart,ckFinish,ingAdd,mapZoomBy,get mapSel(){return mapSel},set mapSel(v){mapSel=v},slotPay,budLoad,tileAt,solid,HR,HDOOR,hubGo,hubRoomAt,openChest,get SL(){return SL},evoPick,evoFree,visOf,treeStats,treeDiff,dropIn,openLobby,get SPLIT(){return SPLIT},cast,fire,storyOpen,storyEpilogue,get STORY(){return STORY},drawMob,get megaIds(){return Object.keys(MOB).filter(k=>MOB[k].mega)},drawLumen,get MOBS(){return MOB},get LEVELS(){return LEVELS},openShop,openTree,msFree,msPick,get TN(){return TN},buyNode,set shopSel(v){shopSel=v},set shopTab(v){shopTab=v;shopSel=0},slotPull,closeSlots,openSlots,get SL(){return SL},enterHub,HUBSPOT,hubUse,swapMage,openBuddies,closeBuddyPop,BUDDY,budData,toggleBuddy,regSlots,budLoad,rollBuddy,showBuddy,setDiff,diff,get PILLARS(){return PILLARS},spawnWave,startRoom,hgtAt,drawGonk,drawOrby,get tiles(){return tiles},get hgt(){return hgt},get COLS(){return COLS},get ROWS(){return ROWS},AMBUSH,solid,los,T,enterLevel,goMap,LEVELS,get LV(){return LV},get party(){return party},get G(){return G},get mode(){return mode},startGame,get R(){return R},get ROOMS(){return ROOMS},kill,spawnEnemy,openTree,buy,takePerk,PERKS,recalc,SAVE};
+window.__orby={codeMake,codeRead,codeApply,codeBox,osPullAll,osPushAll,get OS(){return OS},pinDone,dropIn,whoMoveBtns,whoS,KN,whoSet,whoCycle,whoEdit,nameKey,nameDone,openLobby,saveProgress,get NAMEED(){return NAMEED},netHost,netJoin,netLeave,get NET(){return NET},openNet,openFeed,feedGo,lumEmote,lumL,get FD(){return FD},EMO,writeSave,getSave:()=>SAVE,CLOUD,TN,RING,ringSpent,ringOpen,buyNode,tState,tMax,openTree,bladeTick,openWard,get shopWard(){return shopWard},plantSprout,openFeed,get FD(){return FD},lumL,hurt,openForge,get FG(){return FG},fData,FORGE,get SL(){return SL},slotPay,closeSlots,get cam(){return cam},tieChop,tieList,restart,syncUp,damage,addXp,get storyQ(){return storyQ},set storyQ(v){storyQ=v},makeFeats,gateOpen,get ROOMS(){return ROOMS},castAlt,ALT,CAPS,openCook,get CK(){return CK},ckStart,ckFinish,ingAdd,mapZoomBy,get mapSel(){return mapSel},set mapSel(v){mapSel=v},slotPay,budLoad,tileAt,solid,HR,HDOOR,hubGo,hubRoomAt,openChest,get SL(){return SL},evoPick,evoFree,visOf,treeStats,treeDiff,dropIn,openLobby,get SPLIT(){return SPLIT},cast,fire,storyOpen,storyEpilogue,get STORY(){return STORY},drawMob,get megaIds(){return Object.keys(MOB).filter(k=>MOB[k].mega)},drawLumen,get MOBS(){return MOB},get LEVELS(){return LEVELS},openShop,openTree,msFree,msPick,get TN(){return TN},buyNode,set shopSel(v){shopSel=v},set shopTab(v){shopTab=v;shopSel=0},slotPull,closeSlots,openSlots,get SL(){return SL},enterHub,HUBSPOT,hubUse,swapMage,openBuddies,closeBuddyPop,BUDDY,budData,toggleBuddy,regSlots,budLoad,rollBuddy,showBuddy,setDiff,diff,get PILLARS(){return PILLARS},spawnWave,startRoom,hgtAt,drawGonk,drawOrby,get tiles(){return tiles},get hgt(){return hgt},get COLS(){return COLS},get ROWS(){return ROWS},AMBUSH,solid,los,T,enterLevel,goMap,LEVELS,get LV(){return LV},get party(){return party},get G(){return G},get mode(){return mode},startGame,get R(){return R},get ROOMS(){return ROOMS},kill,spawnEnemy,openTree,buy,takePerk,PERKS,recalc,SAVE};
 })();
 </script>
 </body></html>
