@@ -5973,10 +5973,11 @@ let CODEBOX=null;
 function b64u(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function zpipe(bytes,C){const s=new Blob([bytes]).stream().pipeThrough(new C('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
-async function codeMake(id){const k={};for(const el of ELS){const d=KN(el,id)||{lv:1,xp:0,pts:0},bl0=SAVE.bud&&SAVE.bud.load&&SAVE.bud.load[lkOf(id,el)];if(!(d.lv>1)&&!(d.xp>0)&&!(bl0&&bl0.length))continue;const o={l:d.lv||1,x:d.xp||0,p:d.pts||0,t:Math.round((d.t||0)/1000)};if(d.tree&&Object.keys(d.tree).length)o.r=d.tree;if(d.up&&d.up.some(v=>v))o.u=d.up;const bl=SAVE.bud&&SAVE.bud.load&&SAVE.bud.load[lkOf(id,el)];if(bl&&bl.length)o.b=bl.slice(0,3);k[el]=o}
+async function codeMake(id){try{const raw=codePack(id);let best='KOL-Q'+b64u(raw);if(typeof CompressionStream!=='undefined'){try{const z='KOL-P'+b64u(await zpipe(raw,CompressionStream));if(z.length<best.length)best=z}catch(e){}}return best}catch(e){}return codeMakeOld(id)}
+async function codeMakeOld(id){const k={};for(const el of ELS){const d=KN(el,id)||{lv:1,xp:0,pts:0},bl0=SAVE.bud&&SAVE.bud.load&&SAVE.bud.load[lkOf(id,el)];if(!(d.lv>1)&&!(d.xp>0)&&!(bl0&&bl0.length))continue;const o={l:d.lv||1,x:d.xp||0,p:d.pts||0,t:Math.round((d.t||0)/1000)};if(d.tree&&Object.keys(d.tree).length)o.r=d.tree;if(d.up&&d.up.some(v=>v))o.u=d.up;const bl=SAVE.bud&&SAVE.bud.load&&SAVE.bud.load[lkOf(id,el)];if(bl&&bl.length)o.b=bl.slice(0,3);k[el]=o}
  const raw=new TextEncoder().encode(JSON.stringify({v:1,n:whoName(id),k}));
  if(typeof CompressionStream!=='undefined'){try{return 'KOL-Z'+b64u(await zpipe(raw,CompressionStream))}catch(e){}}return 'KOL-J'+b64u(raw)}
-async function codeRead(code){code=String(code||'').replace(/\s+/g,'');const m=/KOL-([ZJ])([A-Za-z0-9_-]+)/.exec(code);if(!m)throw 0;let b=unb64u(m[2]);if(m[1]==='Z'){if(typeof DecompressionStream==='undefined')throw 1;b=await zpipe(b,DecompressionStream)}
+async function codeRead(code){code=String(code||'').replace(/\s+/g,'');const m=/KOL-([ZJPQ])([A-Za-z0-9_-]+)/.exec(code);if(!m)throw 0;let b=unb64u(m[2]);if(m[1]==='Q')return codeUnpack(b);if(m[1]==='P'){if(typeof DecompressionStream==='undefined')throw 1;return codeUnpack(await zpipe(b,DecompressionStream))}if(m[1]==='Z'){if(typeof DecompressionStream==='undefined')throw 1;b=await zpipe(b,DecompressionStream)}
  const o=JSON.parse(new TextDecoder().decode(b));if(!o||!o.n||!o.k)throw 0;const k={};for(const el in o.k){if(!ELS.includes(el))continue;const d=o.k[el];k[el]={lv:Math.min(MAXLV,Math.max(1,d.l|0)),xp:Math.max(0,+d.x||0),pts:Math.max(0,d.p|0),up:Array.isArray(d.u)?d.u:[0,0,0],tree:d.r&&typeof d.r==='object'?d.r:{},t:(d.t||0)*1000,bud:Array.isArray(d.b)?d.b.filter(x=>typeof x==='string'):null}}return {n:nameCase(String(o.n)).slice(0,10),k}}
 // put a code's knights on this device: an existing player with the same name gets any newer knights, otherwise a new player is made
 function codeApply(p,c){const s=whoS();let w=s.list.find(x=>x.name.toLowerCase()===c.n.toLowerCase()),made=0;if(!w){w={id:'w'+Date.now().toString(36),name:c.n};s.list.push(w);s.kn[w.id]={};made=1}
@@ -6029,6 +6030,31 @@ function myBudL(el,who){const D=SAVE.bud;if(!D||!D.load)return [];const L=D.load
 function nameChips(){const N=NAMEED;if(!N||N.id||N.step)return [];const used=G&&G.players?G.players.filter(q=>!q.net&&q!==N.p).map(q=>q.who||'p1'):[];return whoS().list.filter(w=>!used.includes(w.id)&&w.id!==(N.p&&N.p.who)&&!(w.id==='p1'&&w.name==='Player 1')).slice(0,4)}
 // ask the browser to keep this site's saves (helps phones that clear old website data)
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(ok=>{if(!ok)navigator.storage.persist().catch(()=>{})}).catch(()=>{})}catch(e){}
+
+/* ---------- v202 packed save codes (KOL-P / KOL-Q): about 3x shorter ----------
+ Upgrades are stored as 3-bit ranks in a fixed order (CODE_TN) instead of by name. These lists are append-only:
+ new upgrades, buddies or knights go on the END, never reordered, so old codes keep reading. Anything not in a list
+ is carried as text in an "extras" section. */
+const CODE_TN='v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,cv1,cv2,cv,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,ca1,ca2,ca,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,cm1,cm2,cm,e1_0,e1_1,e1_2,e2_0,e2_1,e2_2,e3_0,e3_1,e3_2,x1,x2,x3,s_jhigh,s_dlen,s_pow,s_mana,s_regen,s_jhigh_2,s_quick,s_flow,s_leech,s_spd,s_spow,s_dash_2,s_crit,s_shield,s_thrift,s_flow_2,s_thrift_2,s_big,s_regen_3,s_armor,s_dhit,s_mana_2,s_inv_2,s_vit,s_pow_2,s_xp_3,s_spd_2,s_jslam,s_critd,s_spell,s_pow_3,s_big_2,s_jdash,s_dodge,s_mkill,s_quick_2,s_regen_2,s_leech_3,s_xp,s_boss,s_leech_2,s_thrift_3,s_jcombo,s_boss_3,s_dash,s_shield_2,s_inv,s_crit_2,s_spow_2,s_armor_2,s_critd_2,s_spell_2,s_vit_2,s_boss_2,s_mkill_2,s_shield_3,s_mkill_3,s_flow_3,s_vit2,s_xp_2,sw_dmg,sw_rate,sw_reach,sw_mana,sw_bleed,sw_crit,sw_life,sw_parry,sw_spin,sw_wave,sw_guard,sw_first,sw_mom,sw_gem,sw_fin,sw_stun,sw_boss,sw_last,sp_mend,sp_surge,sp_echo,sp_alt,g1_ember,g2_ember,g3_ember,g1_frost,g2_frost,g3_frost,g1_volt,g2_volt,g3_volt,g1_bloom,g2_bloom,g3_bloom,g1_rose,g2_rose,g3_rose'.split(','),CODE_BUD='lantern,bucky,fizz,tome,penny,dingle,tick,zippy,clank,locket,twinkle,keys,pebble,sparky,snowy,prickles,bloop,kaboom,nibbles,thump,noctie,brina,hush,quarra,umbrin,rime'.split(','),CODE_EL=['ember','frost','volt','bloom','umbra','rose'],CODE_T0=Date.UTC(2026,0,1);
+function cbW(){const a=[];const W={a,u8:v=>a.push(v&255),u16:v=>{a.push(v&255,(v>>8)&255)},vi:v=>{v=Math.max(0,Math.floor(v||0));while(v>=128){a.push((v%128)|128);v=Math.floor(v/128)}a.push(v)},str:s=>{const b=new TextEncoder().encode(String(s));W.u8(Math.min(255,b.length));for(let i=0;i<Math.min(255,b.length);i++)a.push(b[i])}};return W}
+function cbR(u){let i=0;const R={u8:()=>{if(i>=u.length)throw 0;return u[i++]},u16:()=>R.u8()|(R.u8()<<8),vi:()=>{let v=0,m=1,b;do{b=R.u8();v+=(b&127)*m;m*=128}while(b&128);return v},str:()=>{const n=R.u8();if(i+n>u.length)throw 0;const s=new TextDecoder().decode(u.subarray(i,i+n));i+=n;return s}};return R}
+function codePack(id){const W=cbW(),D=SAVE.bud,ks=[];W.u8(2);W.str(whoName(id));
+ for(const el of ELS){const d=KN(el,id)||{lv:1,xp:0,pts:0},bl=D&&D.load&&D.load[lkOf(id,el)]||[];if(!(d.lv>1)&&!(d.xp>0)&&!bl.length)continue;ks.push([el,d,bl])}
+ W.u8(ks.length);
+ for(const [el,d,bl] of ks){const ei=CODE_EL.indexOf(el);if(ei<0){W.u8(255);W.str(el)}else W.u8(ei);W.u16(Math.min(65535,d.lv||1));W.vi(d.xp);W.vi(d.pts);W.vi(d.t?(d.t-CODE_T0)/60000:0);
+  const tr=d.tree||{},ext=Object.keys(tr).filter(k=>tr[k]>0&&!CODE_TN.includes(k)),up=(d.up||[]).some(v=>v);W.u8((up?1:0)|(bl.length?2:0)|(ext.length?4:0));
+  let acc=0,nb=0;for(const k of CODE_TN){acc|=(Math.min(7,tr[k]|0))<<nb;nb+=3;while(nb>=8){W.u8(acc&255);acc>>=8;nb-=8}}if(nb)W.u8(acc&255);
+  if(up)for(let j=0;j<3;j++)W.u8((d.up||[])[j]|0);
+  if(bl.length){W.u8(bl.length);for(const b of bl){const bi=CODE_BUD.indexOf(b);if(bi<0){W.u8(255);W.str(b)}else W.u8(bi)}}
+  if(ext.length){W.u8(ext.length);for(const k of ext){W.str(k);W.u8(tr[k]|0)}}}
+ return new Uint8Array(W.a)}
+function codeUnpack(u){const R=cbR(u);if(R.u8()!==2)throw 0;const n=nameCase(R.str()).slice(0,10),k={},nk=R.u8();
+ for(let q=0;q<nk;q++){const ei=R.u8(),el=ei===255?R.str():CODE_EL[ei],lv=R.u16(),xp=R.vi(),pts=R.vi(),tm=R.vi(),fl=R.u8(),tree={};
+  let acc=0,nb=0;for(const id of CODE_TN){while(nb<3){acc|=R.u8()<<nb;nb+=8}const r=acc&7;acc>>=3;nb-=3;if(r)tree[id]=r}
+  const up=fl&1?[R.u8(),R.u8(),R.u8()]:[0,0,0],bud=[];if(fl&2){const c=R.u8();for(let j=0;j<c;j++){const bi=R.u8();bud.push(bi===255?R.str():CODE_BUD[bi])}}
+  if(fl&4){const c=R.u8();for(let j=0;j<c;j++){const id=R.str();tree[id]=R.u8()}}
+  if(ELS.includes(el))k[el]={lv:Math.min(MAXLV,Math.max(1,lv)),xp,pts,up,tree,t:tm?CODE_T0+tm*60000:0,bud:bud.filter(Boolean)}}
+ if(!n)throw 0;return {n,k}}
 /*@@part 13-forge-lumens-map.js@@*/function drawShop(){const u=uiS(),t=performance.now()/1000,C=cosData();ctx.setTransform(DPR,0,0,DPR,0,0);const W=Math.min(980*u,SW-SAFE.l-SAFE.r-24),x0=(SW-W)/2,top=SAFE.t+10;
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(buildSheet(x0,W),0,0);ctx.restore();
  const bh0=30*u;button(x0+6*u,top+7*u,78*u,bh0,shopFrom==='hub'&&G?'‹ Back':'‹ Map',shopBack,'#c58cff');
