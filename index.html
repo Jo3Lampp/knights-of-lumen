@@ -751,7 +751,7 @@ function hallZ(h){if(!h.z)return;const Z=h.z,pts=h.path,nS=pts.length-1;
   strip(pts[q],pts[q+1],(k,t,L,hz,sg)=>{if(zP===zQ){if(tiles[k]!==6)hgt[k]=zP;return}const t0=a0,t1=L-a1,n=Math.max(1,t1-t0+1);
    if(t<t0){if(tiles[k]!==6)hgt[k]=zP}else if(t>t1){if(tiles[k]!==6)hgt[k]=zQ}else{hgt[k]=Math.round(zP+(zQ-zP)*(t-t0+.5)/n);tiles[k]=6;stairO[k]=hz?(((zP>zQ)===(sg>0))?1:2):0}})}
  (h.forks||[]).forEach((f,i)=>{const vi=pts.findIndex(p=>p[0]===f[0][0]&&p[1]===f[0][1]),fz=h.fz&&h.fz[i]!=null?h.fz[i]:Z[Math.max(0,vi)];strip(f[0],f[1],k=>{if(tiles[k]!==6)hgt[k]=fz})})}
-function toggleTerr(){SAVE.terrV=terrVar()==='b'?'a':'b';persist();saveProgress();const ps=G.players.map(p=>({src:p.src,el:p.el,who:p.who}));buildLevel(LV);newGame(ps);mode='play';toast(SAVE.terrV==='b'?'Terrain B · Ridges':'Terrain A · Hills');G.toast.dur=2.5}
+function toggleTerr(){SAVE.terrV=terrVar()==='b'?'a':'b';persist();saveProgress();const ps=G.players.filter(p=>!p.net).map(p=>({src:p.src,el:p.el,who:p.who}));buildLevel(LV);newGame(ps);mode='play';toast(SAVE.terrV==='b'?'Terrain B · Ridges':'Terrain A · Hills');G.toast.dur=2.5}
 function dropSpot(x,y){const tx=Math.floor(x/T),ty=Math.floor(y/T);if(!solid(tx,ty))return{x,y};for(let d=1;d<8;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==d)continue;if(!solid(tx+dx,ty+dy))return{x:(tx+dx+.5)*T,y:(ty+dy+.5)*T}}return{x,y}}
 function terrVar(){try{return SAVE.terrV||'a'}catch(e){return 'a'}}
 function buildTerr(r,sp,res,inside,T_){const [x,y,w,h,lv]=sp,cur=lv-1,up=new Set();let st=sp[5]||'s';if(typeof st==='string')st=st.split('').map(c=>[c,sp[6]||0]);
@@ -943,8 +943,8 @@ function newGame0(list){resetRooms();
  G.threat=1;G.dmgMul=diff().dmg*(LV.dmgMul||1);G.bulSp=SAVE.diff==='brutal'?1.12:1;
  mode='play';updateCam(0,true);if(!LV.hub)banner(LV.bonus?'Bonus Level':'Level '+LV.num,SAVE.diff&&SAVE.diff!=='normal'?`${LV.name} · ${diff().n}`:LV.name);sfx(392,.12,'triangle',.05);setTimeout(()=>sfx(523,.2,'triangle',.05),120);
  {const rf=G.players.filter(p=>p.refunded);if(rf.length){toast(`New upgrade tree! ${rf.reduce((a,p)=>a+p.refunded,0)} points refunded · ${upKey()} to spend`);G.toast.dur=5;rf.forEach(p=>{delete p.refunded})}}}
-function restart(){if(LV.hub)return enterHub();saveProgress();newGame(G.players.map(p=>({src:p.src,el:p.el,who:p.who})))}
-function toMenu(){saveProgress();if(G)party=G.players.map(p=>({src:p.src,el:p.el,who:p.who}));G=null;mode='menu';if(LV!==LEVELS[0])buildLevel(LEVELS[0]);resetRooms();cam.x=R.start.cxp;cam.y=R.start.cyp}
+function restart(){if(LV.hub)return enterHub();saveProgress();newGame(G.players.filter(p=>!p.net).map(p=>({src:p.src,el:p.el,who:p.who})))}
+function toMenu(){saveProgress();if(G)party=G.players.filter(p=>!p.net).map(p=>({src:p.src,el:p.el,who:p.who}));G=null;mode='menu';if(LV!==LEVELS[0])buildLevel(LEVELS[0]);resetRooms();cam.x=R.start.cxp;cam.y=R.start.cyp}
 const lvUnlocked=i=>!LEVELS[i].soon&&(i===0||!!(SAVE._lv&&(SAVE._lv[LEVELS[i].bonus?LEVELS[i].after:LEVELS[i-1].id]||SAVE._lv[LEVELS[i].id])));const lvCleared=i=>!!(SAVE._lv&&SAVE._lv[LEVELS[i].id]);
 let mapSel=0,mapT=0;const mapStick={};
 function goMap(){if(G){saveProgress();party=G.players.filter(p=>!p.net).map(p=>({src:p.src,el:p.el,who:p.who}));G=null}if(!party.length)party.push({src:'kb',el:'ember'});party.forEach(p=>p.auto=false);let li=0;for(let i=0;i<LEVELS.length;i++)if(lvUnlocked(i)&&!lvCleared(i)){li=i;break}if(lvCleared(li)&&lvUnlocked(li+1))li++;mapSel=Math.max(0,nodeOfLevel(li));{const n=mapNodes()[mapSel];mapCam.x=n.x;mapCam.y=n.y+40;mapCam.free=false}mode='map';sfx(523,.1,'triangle',.04,1.3)}
@@ -1965,7 +1965,7 @@ let WPAL=null,FLC=null;
 function evoOf(el){return (SAVE.evoP&&SAVE.evoP[el])||0}
 function palE(p){const el=p&&p.el;if(el&&lformOn(el))return fuseE(el);const v=el&&EVOP[el]?evoOf(el):0;return v?EVOP[el][v-1].E:null}
 function evoFree(p){return !!(p&&EVOP[p.el]&&(p.lv||1)>=50&&!evoOf(p.el))}
-function evoPick(p,i){if(!evoFree(p))return;SAVE.evoP=SAVE.evoP||{};SAVE.evoP[p.el]=i+1;try{persist()}catch(e){}if(G)for(const q of G.players)recalc(q);const c=EVOP[p.el][i].c;burst(p.x,p.y,c,40,300);ring(p.x,p.y,10,160,c,.6,7);boom(.5,.1,1400);sfx(98,.5,'sine',.07,.5);sfx(523,.12,'triangle',.05);setTimeout(()=>sfx(784,.14,'triangle',.05),100);setTimeout(()=>sfx(1047,.2,'triangle',.05),200);setTimeout(()=>sfx(1568,.5,'sine',.05,1.2),320)}
+function evoPick(p,i){if(netGuest()){toast('Evolutions are picked in your own game');return}if(!evoFree(p))return;SAVE.evoP=SAVE.evoP||{};SAVE.evoP[p.el]=i+1;try{persist()}catch(e){}if(G)for(const q of G.players)recalc(q);const c=EVOP[p.el][i].c;burst(p.x,p.y,c,40,300);ring(p.x,p.y,10,160,c,.6,7);boom(.5,.1,1400);sfx(98,.5,'sine',.07,.5);sfx(523,.12,'triangle',.05);setTimeout(()=>sfx(784,.14,'triangle',.05),100);setTimeout(()=>sfx(1047,.2,'triangle',.05),200);setTimeout(()=>sfx(1568,.5,'sine',.05,1.2),320)}
 function evoB(B,el){const v=EVOP[el]?evoOf(el):0;if(!v)return;const f=EVOP[el][v-1].fx;for(const k in f){if(k==='hp'||k==='mana'||k==='hpr'||k==='kill'||k==='crit'||k==='dodge')B[k]+=f[k];else B[k]*=f[k]}}
 /* ---------- Lumen Form ---------- */
 const LFORM={ember:{lum:'kindle',n:'Kindle Form',d:'White-gold fire. +20% damage, +25 health, and every 3rd attack bursts in a ring of sun-fire.',pal:{main:'#ffd23a',light:'#fffbe0',mid:'#ffe98a',deep:'#ff7a1a',glow:'rgb(255,210,90)',fl:['#ffb31a','#ffe98a','#fffbe0'],rgb:'255,200,80',rgb2:'255,245,200'}},
@@ -2015,7 +2015,7 @@ function msData(){SAVE.ms=SAVE.ms||{};for(const el of ELS)if(!Array.isArray(SAVE
 function msFree(p){return msFam(p)+(evoFree(p)?1:0)}
 function msB(B){const M=msData();for(const el of ELS){if(!MILE[el])continue;MILE[el].forEach((b,i)=>{const n=M[el][i];if(!n)return;if(b.k==='hp'||b.k==='mana'||b.k==='hpr'||b.k==='crit'||b.k==='dodge')B[b.k]+=b.v*n;else B[b.k]*=Math.pow(b.v,n);if(b.k2)B[b.k2]+=b.v2*n})}}
 let msSel=0;function msSeq(el){SAVE.msq=SAVE.msq||{};const q=SAVE.msq[el]=SAVE.msq[el]||[],M=msData()[el];let a=M[0]-q.filter(v=>v===0).length,b=M[1]-q.filter(v=>v===1).length;while(a-->0)q.push(0);while(b-->0)q.push(1);return q}
-function msPick(p,i){if(evoFree(p)||msFam(p)<=0)return;msSeq(p.el).push(i);msData()[p.el][i]++;try{persist()}catch(e){}if(G)for(const q of G.players)recalc(q);burst(p.x,p.y,'#ffd84a',24,240);sfx(523,.1,'triangle',.05);setTimeout(()=>sfx(784,.12,'triangle',.05),90);setTimeout(()=>sfx(1047,.25,'sine',.05,1.3),190)}
+function msPick(p,i){if(netGuest()){toast('Milestone picks are made in your own game');return}if(evoFree(p)||msFam(p)<=0)return;msSeq(p.el).push(i);msData()[p.el][i]++;try{persist()}catch(e){}if(G)for(const q of G.players)recalc(q);burst(p.x,p.y,'#ffd84a',24,240);sfx(523,.1,'triangle',.05);setTimeout(()=>sfx(784,.12,'triangle',.05),90);setTimeout(()=>sfx(1047,.25,'sine',.05,1.3),190)}
 function bondB(B){for(const el of ELS){const b=BOND[el],n=bondTier(el);if(!n)continue;if(b.k==='hpr'||b.k==='crit'||b.k==='dodge')B[b.k]+=b.v*n;else B[b.k]*=Math.pow(b.v,n)}}
 function bondLine(el){const b=BOND[el],n=bondTier(el),lv=KNmax(el);return n>=3?`Family bond ★★★ · ${b.d} ×3`:`Family bond ${'★'.repeat(n)}${'☆'.repeat(3-n)} · Lv ${b.lvs[n]}: ${b.d}`}
 /* ---------- buddies ---------- */
@@ -3419,7 +3419,7 @@ function openChest(k,who){burst(k.x,k.y,'#ffc23a',30,260);ring(k.x,k.y,10,120,'#
  for(const p of G.players){if(p.down){p.down=false;p.hp=Math.ceil(p.maxHp/2);p.inv=2}p.mana=p.maxMana;if(budHas('keys'))p.hp=Math.min(p.maxHp,p.hp+20)}
  if(who&&who.net){chestEject(k,wchestDrops().concat(wchestDrops(),[{kind:'item',id:itemRoll(k.super?3:2)}]),k.super?'star':null)}else{openSlots(!!k.super);if(SL){SL.who=who||null;SL.chest=k}}
  sfx(523,.15,'triangle',.05);setTimeout(()=>sfx(784,.15,'triangle',.05),120);setTimeout(()=>sfx(1046,.3,'triangle',.05),240)}
-function takePerk(i){const q=G.perkQ&&G.perkQ[0];if(!q||G.perkT<.35)return;const k=q.offers[i];if(!k)return;const p=q.p;
+function takePerk(i){if(netGuest()){try{NET.tr.send(null,{t:'perk',i})}catch(e){}return}const q=G.perkQ&&G.perkQ[0];if(!q||G.perkT<.35)return;const k=q.offers[i];if(!k)return;const p=q.p;
  p.perks[k.id]=(p.perks[k.id]||0)+1;if(k.id==='bubble'&&!p.shield)p.shield=true;recalc(p);if(k.id==='vigor')p.hp=p.maxHp;
  burst(p.x,p.y,k.c,22,220);ring(p.x,p.y,10,80,k.c,.5,5);sfx(659,.1,'triangle',.05);setTimeout(()=>sfx(988,.2,'triangle',.05),90);
  G.perkQ.shift();G.perkSel=1;G.perkT=0;if(!G.perkQ.length){mode='play';toast(G.players.length>1?'Perks last until the end of this run':`${k.n} · lasts until the end of this run`)}}
@@ -5263,7 +5263,7 @@ function treeDiff(p,id){const rk=tRank(p,id),k=p.el+'|'+id+'|'+rk+'|'+p.lv+'|'+p
  try{p.tree[id]=rk+1;syncUp(p);recalc(p);d=statDiff(B,treeStats(p))}finally{p.tree=sv;syncUp(p);recalc(p);p.hp=hp;p.mana=mana}treeDiffC={k,d};return d}
 const GL=(x,y,r,col,a)=>{ctx.globalCompositeOperation='lighter';glow(x,y,r,col,a);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1};
 const diffStr=d=>d.n+' '+(d.b==='new'?'':d.b+' → ')+d.a;
-function buyNode(p,id){const _or=openRings(p),_r=buyNode0(p,id);if(_r&&openRings(p)>_or){const k=openRings(p)-1,sl=sealOf(p,k);if(sl>=0){if(treeFlashId){treeFlashId.txt=SEALB[sl].n+'!  '+SEALB[sl].f(k);treeFlashId.big=true}sfx(523,.3,'triangle',.05,1.5);setTimeout(()=>sfx(784,.4,'triangle',.05,1.2),160)}}return _r}
+function buyNode(p,id){if(netGuest()){if(!buyNode0(p,id))return false;try{NET.tr.send(null,{t:'buy',id})}catch(e){}return true}const _or=openRings(p),_r=buyNode0(p,id);if(_r&&openRings(p)>_or){const k=openRings(p)-1,sl=sealOf(p,k);if(sl>=0){if(treeFlashId){treeFlashId.txt=SEALB[sl].n+'!  '+SEALB[sl].f(k);treeFlashId.big=true}sfx(523,.3,'triangle',.05,1.5);setTimeout(()=>sfx(784,.4,'triangle',.05,1.2),160)}}return _r}
 function buyNode0(p,id){const n=TNI[id];if(!n||p.pts<=0||!tAvail(p,n)||tRank(p,id)>=tMax(n)){sfx(160,.1,'square',.025,.7);return false}
  const hid=TN.filter(q=>q.req.includes(id)&&tRank(p,q.id)===0&&!tAvail(p,q)).map(q=>q.id),B=treeStats(p);
  p.tree[id]=tRank(p,id)+1;p.pts--;syncUp(p);recalc(p);saveProgress();if(id==='m0')p.mana=p.maxMana;if(id==='v4')p.shield=true;
@@ -5703,7 +5703,7 @@ function seeded(seed,fn){const R=Math.random;Math.random=mb32(seed);try{return f
 const netHost_=()=>NET&&NET.role==='host',netGuest=()=>NET&&NET.role==='guest';
 // Levels are built from a shared seed so every phone gets the same map; everything that moves comes from the host.
 function buildLevel(L){if(!NET||typeof HUB==='undefined')return buildLevel0(L);const seed=(Math.random()*2147483647)|0;NET.lv={id:L===HUB?'hub':LEVELS.indexOf(L),seed};return seeded(seed,()=>buildLevel0(L))}
-function newGame(list){netBeforeNew();newGame0(list);netAfterNew()}
+function newGame(list){list=(list||[]).filter(m=>!/^pad1\d\d$/.test(m.src||''));if(!list.length)list=[{src:'kb',el:'ember'}];netBeforeNew();newGame0(list);netAfterNew()}
 function hubTorchFix(){const [qx,qy]=HUBSPOT.portal;for(let i=TORCHES.length-1;i>=0;i--){const o=TORCHES[i];if(Math.abs(o.x-qx)<T*4.6&&o.y<(HALL.y1+2)*T&&o.y>(HALL.y0-2)*T||Math.abs(o.x-HUBSPOT.forge[0])<T*2.6&&Math.abs(o.y-HUBSPOT.forge[1])<T*4)TORCHES.splice(i,1)}}
 {const sfx0=sfx;sfx=function(...a){if(netHost_()&&NET.nk&&NET.sfxQ.length<14)NET.sfxQ.push(a);return sfx0.apply(null,a)}}
 const camPl=()=>{if(!G)return[];if(netGuest()){const m=G.players.filter(p=>p.netId===NET.myId);return m.length?m:G.players}const l=G.players.filter(p=>!p.net);return l.length?l:G.players};
@@ -5725,17 +5725,20 @@ function netHost(){netStop();NET.kind=netKind();NET.role='host';NET.code=netCode
  tr.open(NET.code,true,{open(){NET.msg='Room open · friends can join with the code'},msg:(from,m)=>netHostMsg(from,m),leave:id=>netDrop(id),err:e=>{NET.msg=String(e);if(/taken/.test(e)){NET.code=netCode();setTimeout(netHost,50)}}})}
 function netHostMsg(from,m){if(!m||!m.t)return;const pr=NET.peers[from];
  if(m.t==='hello'){if(pr)return;const n=Object.keys(NET.peers).length;if(n>=5||(G&&G.players.length>=6)){NET.tr.send(from,{t:'full'});return}
+  for(const oid in NET.peers){const O=NET.peers[oid];if(O.name===String(m.name||'Friend').slice(0,14)&&O.el===m.el)netDrop(oid)}
   const P=NET.peers[from]={id:from,k:NET.nk++,el:ELS.includes(m.el)?m.el:'ember',name:String(m.name||'Friend').slice(0,14),data:m.data||{},b:0,pb:0,ax:[0,0,0,0],seen:performance.now()};
   if(G)addNetPlayer(P);netSendLv(from);toast(P.name+' joined online as '+EL[P.el].name);sfx(660,.15,'triangle',.05,1.5);return}
  if(!pr)return;pr.seen=performance.now();
  if(m.t==='in'){pr.b=m.b|0;if(Array.isArray(m.a))pr.ax=m.a.map(v=>clamp(+v||0,-1,1));pr.lat=m.ts||0}
+ else if(m.t==='buy'){const p=G&&G.players.find(q=>q.netId===from);if(p&&typeof m.id==='string'){buyNode0(p,m.id);recalc(p)}}
+ else if(m.t==='perk'){const q=G&&G.perkQ&&G.perkQ[0];if(mode==='perk'&&q&&q.p&&q.p.netId===from)takePerk(m.i|0)}
  else if(m.t==='bye')netDrop(from)}
 function addNetPlayer(P){if(!G||G.players.some(q=>q.netId===P.id))return;const a=camPl()[0]||G.players[0],x=a?a.x+rnd(-30,30):R.start.cxp,y=a?a.y+rnd(-20,20):R.start.cyp;const p=addPlayer('pad'+(100+P.k),P.el,x,y);loadInto(p,P.data);p.net=1;p.who=null;p.netId=P.id;p.netName=P.name;p.auto=false;p.inv=2;resolve(p,p.r);burst(p.x,p.y,EL[p.el].main,16);NET.full=true}
 function netSendLv(to){if(!NET.lv)return;NET.full=true;const msg={t:'lv',id:NET.lv.id,seed:NET.lv.seed,you:to};if(to)NET.tr.send(to,msg);else for(const k in NET.peers)NET.tr.send(k,Object.assign({},msg,{you:k}))}
 function netDrop(id){const P=NET.peers[id];if(!P)return;delete NET.peers[id];if(G){const p=G.players.find(q=>q.netId===id);if(p){G.players=G.players.filter(q=>q!==p);G.players.forEach((q,i)=>q.slot=i);G.summons=(G.summons||[]).filter(s=>s.owner!==p);if(G.allies)G.allies=G.allies.filter(a=>a.owner!==p)}}toast(P.name+' left the game');NET.full=true}
 function netBeforeNew(){if(!netHost_()||!G)return;for(const id in NET.peers){const P=NET.peers[id],p=G.players.find(q=>q.netId===id);if(!p)continue;P.data={lv:p.lv,xp:p.xp,pts:p.pts,up:p.up.slice(),tree:Object.assign({},p.tree||{})};NET.tr.send(id,{t:'prog',el:P.el,d:P.data})}}
 function netAfterNew(){if(!netHost_()||!G)return;for(const id in NET.peers)addNetPlayer(NET.peers[id]);netSendLv(null)}
-function netPads(){if(!netHost_()||mode!=='play'||!G)return;for(const id in NET.peers){const P=NET.peers[id];if(!G.players.some(q=>q.netId===id))continue;const b=[],pr=[];for(let i=0;i<17;i++){b[i]=!!(P.b&1<<i);pr[i]=b[i]&&!(P.pb&1<<i)}P.pb=P.b;PADS.push({index:100+P.k,axes:P.ax.slice(),b,pr,net:1})}}
+function netPads(){if(!netHost_()||(mode!=='play'&&mode!=='perk')||!G)return;for(const id in NET.peers){const P=NET.peers[id];if(!G.players.some(q=>q.netId===id))continue;const b=[],pr=[];for(let i=0;i<17;i++){b[i]=!!(P.b&1<<i);pr[i]=b[i]&&!(P.pb&1<<i)}P.pb=P.b;PADS.push({index:100+P.k,axes:P.ax.slice(),b,pr,net:1})}}
 /* snapshots: every tracked object gets an id; only fields that changed since the last one are sent */
 const NSKIP={hist:1,dHit:1,hit:1,flowT:1,lastIn:1};
 function nId(o){let i=NET.ids.get(o);if(!i){i=NET.nid++;NET.ids.set(o,i)}return i}
@@ -5759,7 +5762,7 @@ function netSnap(){const S={t:'s',c:{},o:{},g:{},m:mode,p:[],a:NET.sfxQ.splice(0
  return S}
 function netTick(dt){if(!NET||!NET.role)return;const now=performance.now();
  if(NET.role==='host'){if(!NET.nk)return;for(const id in NET.peers)if(now-NET.peers[id].seen>9000)netDrop(id);if(!Object.keys(NET.peers).length)return;NET.snapT-=dt;if(NET.snapT>0)return;NET.snapT=1/12;
-  if(G&&(mode==='play'||mode==='pause'||mode==='win'||mode==='over'||mode==='cook'||mode==='tree'||mode==='slots'||mode==='shop'||mode==='forge'||mode==='feed'||mode==='buddies'||mode==='story'||mode==='net'||mode==='lobby')){try{const S=netSnap();NET.tr.send(null,S)}catch(e){console.error(e)}}else{NET.tr.send(null,{t:'m',m:mode})}}}
+  if(G&&(mode==='play'||mode==='perk'||mode==='pause'||mode==='win'||mode==='over'||mode==='cook'||mode==='tree'||mode==='slots'||mode==='shop'||mode==='forge'||mode==='feed'||mode==='buddies'||mode==='story'||mode==='net'||mode==='lobby')){try{const S=netSnap();NET.tr.send(null,S)}catch(e){console.error(e)}}else{NET.tr.send(null,{t:'m',m:mode})}}}
 /* ---- guest ---- */
 function netJoin(code){netStop();NET.kind=netKind();NET.role='guest';NET.code=code;NET.ui='joining';NET.msg='Connecting…';NET.objs={};NET.cont={};NET.seenT=performance.now();const tr=NET.tr=netTr();
  const W=myWho(),d=KN(NET.el,W)||{},nm=W==='p1'&&whoName(W)==='Player 1'?EL[NET.el].name:whoName(W);NET.who=W;tr.open(code,false,{open(){NET.msg='Joining…';tr.send(null,{t:'hello',el:NET.el,name:nm,data:{lv:d.lv||1,xp:d.xp||0,pts:d.pts||0,up:d.up||[0,0,0],tree:d.tree||{}}})},msg:(f,m)=>netGuestMsg(m),leave:()=>{if(NET.role==='guest'){netLeave();toast('The host closed the game')}},err:e=>{NET.msg=String(e);NET.ui='join';NET.role=null}})}
@@ -5773,14 +5776,14 @@ function nRes(v){if(v==null||typeof v!=='object')return v;if(v.$!=null)return NE
 function netApply(S){if(S.full){NET.objs={};NET.cont={}}
  for(const k in S.c){if(S.c[k]===null){delete NET.cont[k];if(k[0]==='@')delete G[k.slice(1)];continue}NET.cont[k]=S.c[k];if(k==='ROOMS')S.c[k].forEach((id,i)=>{if(ROOMS[i])NET.objs[id]=ROOMS[i]})}
  for(const k in NET.cont)for(const id of NET.cont[k])if(!NET.objs[id])NET.objs[id]={};
- for(const id in S.o){const o=NET.objs[id]||(NET.objs[id]={}),F=S.o[id],fresh=o.x==null;for(const k in F){let v=F[k];if(v&&v.$u){delete o[k];continue}v=nRes(v);if(!fresh&&(k==='x'||k==='y')&&typeof v==='number'&&typeof o[k]==='number'&&Math.abs(v-o[k])<180){o[k==='x'?'__x':'__y']=v;continue}o[k]=v;if(k==='x')o.__x=undefined;if(k==='y')o.__y=undefined}}
+ const meO=G.players&&G.players.find(p=>p.netId===NET.myId);for(const id in S.o){const o=NET.objs[id]||(NET.objs[id]={}),F=S.o[id],fresh=o.x==null;for(const k in F){let v=F[k];if(v&&v.$u){delete o[k];continue}v=nRes(v);if(o===meO&&(k==='x'||k==='y')&&typeof v==='number'){o['s'+k]=v;continue}if(!fresh&&(k==='x'||k==='y')&&typeof v==='number'&&typeof o[k]==='number'&&Math.abs(v-o[k])<180){o[k==='x'?'__x':'__y']=v;continue}o[k]=v;if(k==='x')o.__x=undefined;if(k==='y')o.__y=undefined}}
  for(const k in NET.cont){if(k==='ROOMS')continue;const arr=NET.cont[k].map(id=>NET.objs[id]);if(k[0]==='@')G[k.slice(1)]=arr[0];else G[k]=arr}
  for(const k in S.g)G[k]=nRes(S.g[k]);
  for(const q of S.p||[])if(q)G.parts.push(q);for(const a of S.a||[])try{sfx.apply(null,a)}catch(e){}
  NET.hostMode=S.m||'play';const me=G.players.find(p=>p.netId===NET.myId);if(me){me.src='kb'}}
 function guestUpdate(dt){G.time+=dt;if(kpress.has('Escape')||kpress.has('KeyP')||PADS.some(P=>P.pr[9])){mode='pause';return}
  netSendInput(dt);const k=1-Math.exp(-dt*16);for(const id in NET.objs){const o=NET.objs[id];if(o.__x!=null){o.x+=(o.__x-o.x)*k;if(Math.abs(o.__x-o.x)<.2){o.x=o.__x;o.__x=undefined}}if(o.__y!=null){o.y+=(o.__y-o.y)*k;if(Math.abs(o.__y-o.y)<.2){o.y=o.__y;o.__y=undefined}}}
- updateParts(dt);if(G.shake>0)G.shake=Math.max(0,G.shake-dt*20);updateCam(dt);try{mmReveal(dt)}catch(e){}if(performance.now()-NET.seenT>10000){netLeave();toast('Lost the connection to the host')}}
+ try{netPredict(dt)}catch(e){}updateParts(dt);if(G.shake>0)G.shake=Math.max(0,G.shake-dt*20);updateCam(dt);try{mmReveal(dt)}catch(e){}if(performance.now()-NET.seenT>10000){netLeave();toast('Lost the connection to the host')}}
 function netLocalPad(){let b=0,ax=[0,0,0,0];const set=i=>{b|=1<<i};const P=PADS[0];
  if(P&&inputKind==='pad'){ax=[0,1,2,3].map(i=>P.axes[i]||0);for(let i=0;i<17;i++)if(P.b[i]&&i!==8&&i!==9)set(i);return{b,ax}}
  let mx=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),my=(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);if(tstick.move){mx+=tstick.move.vx;my+=tstick.move.vy}
@@ -5791,7 +5794,7 @@ function netLocalPad(){let b=0,ax=[0,0,0,0];const set=i=>{b|=1<<i};const P=PADS[
  if(aim&&NET.sty==='mana')set(7);if((aim&&NET.sty==='slash')||keys.has('KeyV')||tSlash)set(6);
  if(keys.has('Space')||keys.has('ShiftLeft')||keys.has('ShiftRight')||tDash)set(0);if(keys.has('KeyC')||tJump)set(1);if(keys.has('KeyE')||tSkill||mouse.rpress)set(2);if(keys.has('KeyQ')||keys.has('KeyR')||tSkill2)set(5);if(keys.has('KeyF')||tSkill3)set(3);if(tAlt)set(4);if(keys.has('KeyH'))set(12);
  return{b,ax}}
-function netSendInput(dt){const I=netLocalPad();NET.latch|=I.b;NET.inT-=dt;if(NET.inT>0)return;NET.inT=1/30;NET.tr.send(null,{t:'in',b:NET.latch,a:I.ax.map(v=>Math.round(v*100)/100)});NET.latch=0}
+function netSendInput(dt){const I=netLocalPad();NET.lastI=I;NET.latch|=I.b;NET.inT-=dt;const L=NET.sentI,chg=!L||L.b!==I.b||Math.abs(L.ax[0]-I.ax[0])+Math.abs(L.ax[1]-I.ax[1])>.25;if(NET.inT>0&&!(chg&&NET.inT<1/30-1/90))return;NET.sentI=I;NET.inT=1/30;NET.tr.send(null,{t:'in',b:NET.latch,a:I.ax.map(v=>Math.round(v*100)/100)});NET.latch=0}
 function netLeave(){const was=NET.role;netStop();if(was==='guest'){if(G)G.players=[];NET.objs={};NET.cont={};enterHub()}}
 function netStop(){if(NET.tr){try{if(NET.role==='guest')NET.tr.send(null,{t:'bye'})}catch(e){}NET.tr.close()}if(NET.role==='host'&&G){G.players=G.players.filter(p=>!p.net);G.players.forEach((q,i)=>q.slot=i)}NET.tr=null;NET.role=null;NET.peers={};NET.nk=0}
 /* ---- screens ---- */
@@ -5826,7 +5829,8 @@ function drawNet(){const u=uiS(),c=ctx,t=performance.now()/1000;c.setTransform(D
 function netHUD(){if(!NET||!NET.role||!G){drawHUD();return}const all=G.players,full=camPl(),rest=all.filter(p=>!full.includes(p));G.players=full;try{drawHUD()}finally{G.players=all}
  const u=uiS(),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);rest.forEach((p,i)=>{const w=132*u,h=28*u,x=SAFE.l+12,y=SAFE.t+12+(74+14)*u*full.length+i*(h+5*u);rr(c,x,y,w,h,8*u);c.fillStyle='rgba(24,15,32,.75)';c.fill();ell(c,x+12*u,y+h/2,6*u,6*u);c.fillStyle=EL[p.el].main;c.fill();
   fitTxt((p.netName||EL[p.el].name)+' · '+p.lv,x+22*u,y+9*u,9.5*u,w-28*u,'#f4ecff','left',700);const f=clamp(p.hp/p.maxHp,0,1);rr(c,x+22*u,y+16*u,w-30*u,6*u,3*u);c.fillStyle='rgba(0,0,0,.5)';c.fill();if(f>0){rr(c,x+22*u,y+16*u,(w-30*u)*f,6*u,3*u);c.fillStyle=p.down?'#8a7fa8':'#ff5f7a';c.fill()}});
- if(netGuest()&&NET.hostMode!=='play'&&NET.hostMode!=='cook'){const msg={map:'The host is picking the next level',win:'Level cleared! Waiting for the host',over:'The party got bopped · waiting for the host',pause:'The host paused the game'}[NET.hostMode]||'Waiting for the host…';const w=Math.min(380*u,SW-30),x=(SW-w)/2,y=SH*.42;rr(c,x,y,w,46*u,12*u);c.fillStyle='rgba(20,12,28,.85)';c.fill();fitTxt(msg,SW/2,y+23*u,14*u,w-20*u,'#ffd84a','center',800)}
+ if(netGuest()&&NET.hostMode==='perk'&&G.perkQ&&G.perkQ[0]&&G.perkQ[0].p&&G.perkQ[0].p.netId===NET.myId){try{drawPerk()}catch(e){}}
+ else if(netGuest()&&NET.hostMode!=='play'&&NET.hostMode!=='cook'){const msg={map:'The host is picking the next level',win:'Level cleared! Waiting for the host',over:'The party got bopped · waiting for the host',pause:'The host paused the game',perk:'Someone is picking a treasure…'}[NET.hostMode]||'Waiting for the host…';const w=Math.min(380*u,SW-30),x=(SW-w)/2,y=SH*.42;rr(c,x,y,w,46*u,12*u);c.fillStyle='rgba(20,12,28,.85)';c.fill();fitTxt(msg,SW/2,y+23*u,14*u,w-20*u,'#ffd84a','center',800)}
  if(netHost_()&&NET.nk){fitTxt('Online · '+NET.code+' · '+Object.keys(NET.peers).length+' joined',SW/2,SH-SAFE.b-10*u,10*u,300*u,'rgba(158,242,200,.8)','center',700)}}
 
 /* XP catch-up: a knight well above the party's lowest earns 35%; the rest goes to the knights behind. */
@@ -5835,6 +5839,14 @@ function addXp(p,amt,silent,share){if(share||!G||!G.players||G.players.length<2|
  if(p.lv<=lo+8)return addXp0(p,amt,silent);
  const low=G.players.filter(q=>q!==p&&q.lv<p.lv-8);const keep=amt*.35,give=(amt-keep)/Math.max(1,low.length);
  addXp0(p,keep,silent);for(const q of low)addXp(q,give,true,1)}
+
+/* guest-side prediction: my own knight moves the moment I push the stick, then eases onto where the host says it is */
+function netPredict(dt){const me=G.players.find(p=>p.netId===NET.myId);if(!me||me.sx==null)return;
+ const I=NET.lastI||{ax:[0,0]};let mx=I.ax[0]||0,my=I.ax[1]||0;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l<.2)mx=my=0;
+ const busy=me.down||me.dashT>0||me.slash||me.rush||me.dive>0||me.grabT>0||me.ckStun>0||me.fRoot>0,L=.12,tx=me.sx+(me.vx||0)*L,ty=me.sy+(me.vy||0)*L;
+ let P=NET.pp;if(!P||P.me!==me||busy||Math.hypot(P.x-tx,P.y-ty)>110){P=NET.pp={me,x:busy?me.sx:tx,y:busy?me.sy:ty}}
+ else{const sp=235*(me.speedMul||1)*(me.slowT>0?.6:1)*(me.stabT>0?.35:1);P.x+=mx*sp*dt;P.y+=my*sp*dt;const o={x:P.x,y:P.y};resolve(o,me.r||13);P.x=o.x;P.y=o.y;const k=1-Math.exp(-dt*5);P.x+=(tx-P.x)*k;P.y+=(ty-P.y)*k}
+ me.x=P.x;me.y=P.y}
 /* ---------- v194 player profiles: each person keeps their own knights ----------
  SAVE.who = {list:[{id,name}], kn:{id:{el:knightData}}, slot:[id per player slot]}.
  Profile 'p1' keeps its knights in SAVE[el] (the old save layout), so old saves and files still load. */
