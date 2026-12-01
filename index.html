@@ -361,7 +361,7 @@ const MOB={
 /* ---------- levels & map ---------- */
 const T=40,RW0=19,RH0=13;let RW=29,RH=19,CW=RW+2,CH=RH+2;
 const LEVELS=[
- {id:'meadow',num:1,hordeN:52,terr:{a:{
+ {id:'meadow',num:1,hordeN:14,terr:{a:{
   start:[[0,0,23,5,1,[['s',-6],['s',6]],0,1],[8,0,7,3,2,'s']],
   field:[[0,0,23,6,1,[['s',-6],['s',6]],0,1],[0,0,23,4,2,[['s',-6],['s',6]],0,1]],
   berry:[[12,0,11,15,1,[['w',-3],['w',3]],0,1],[16,0,7,5,2,'s']],
@@ -592,7 +592,7 @@ LEVELS.push({id:'circus',num:'★',bonus:1,after:'throne',name:'The Midnight Cir
   L.cols=Math.max(...P.map(q=>q[0]))+W+O+2;L.rows=Math.max(...P.map(q=>q[1]))+H+O+2;L.lay=kind;delete L.terr;delete L._scaled;delete L.terrBuilt})})();
 
 /* Level 1 as a side-scrolling strip: five wide, shallow clearings in a row, joined by broad paths, with a painted horizon behind the top edge. */
-const STRIPKEEP={meadow:1,falls:1,grove:1,foot:1};
+const STRIPKEEP={falls:1,grove:1,foot:1};
 function stripLevel(id,sp){const L=LEVELS.find(q=>q.id===id);if(!L||L._scaled||!STRIPKEEP[id])return;const li=LEVELS.indexOf(L),n=L.rooms.length;L.strip=1;L.rw=25;L.rh=7;L.platN=0;delete L.terr;L.sp=sp;
  L.rooms.forEach((r,i)=>{r.fx=3+i*27;r.fy=3;delete r.z;delete r.pond;delete r.plat;if(r.boss)r.pillars=sp.trees?[]:[[4,3],[15,3]];else r.pillars=[[3+(i*5+li*3)%7,(i+li)%2?3:10],[16-(i*3+li)%5,(i+li)%2?10:3]]});
  L.halls=L.halls.map((h,i)=>{const x0=3+i*27+19,x1=3+(i+1)*27-1,m=(x0+x1)>>1,rp=sp.rapids===i;return{name:(sp.names&&sp.names[i])||h.name,path:[[x0,9],[x1,9]],forks:[[[x0,5],[x1,5]],[[x0,7],[x1,7]],[[x0,12],[x1,12]]],amb:[{at:[rp?x0+1:m,9],mobs:((h.amb||[])[0]||{mobs:[['skelly',2]]}).mobs}],pots:rp?[[x0+1,12]]:(i+li)%2?[[m,6]]:[[m,12]]}});
@@ -884,7 +884,7 @@ scaleLevels();
 function buildLevel0(def){LV=def;PAL=def.pal;RW=def.rw||29;RH=def.rh||19;CW=RW+2;CH=RH+2;COLS=def.cols;ROWS=def.rows;const N=COLS*ROWS;
  tiles=new Uint8Array(N);doorRoom=new Int8Array(N).fill(-1);doorHoriz=new Uint8Array(N);tileReg=new Int8Array(N).fill(60);hgt=new Uint8Array(N);stairO=new Uint8Array(N);LH=new Uint8Array(N);FLOW=new Int16Array(N);FQ=new Int32Array(N);
  PILLARS.length=0;TORCHES.length=0;AMBUSH.length=0;POTSPOTS.length=0;ROOMS=def.rooms.map(r=>Object.assign({},r));R={};
- ROOMS.forEach(r=>{if(!r.reward||r.boss||!r.waves.length)return;let ty=[...new Set(r.waves.flat().map(w=>w[0]))].filter(t=>!MOB[t].boss&&MOB[t].hp<=45).sort((a,b)=>MOB[a].hp-MOB[b].hp).slice(0,3);if(!ty.length)return;const pri=t=>t==='skelly'?-1:t==='bonethrower'?1:0;ty.sort((a,b)=>pri(a)-pri(b));const lastR=ty[ty.length-1]==='bonethrower';const sh=ty.length===1?[1]:ty.length===2?(lastR?[.85,.15]:[.6,.4]):lastR?[.62,.28,.1]:[.45,.33,.22];const HN=def.hordeN||26;r.waves=[...r.waves,ty.map((t,i)=>[t,Math.round(HN*sh[i])])];r.hordeW=r.waves.length-1});
+ ROOMS.forEach(r=>{if(!r.reward||r.boss||!r.waves.length)return;let ty=[...new Set(r.waves.flat().map(w=>w[0]))].filter(t=>!MOB[t].boss&&MOB[t].hp<=45).sort((a,b)=>MOB[a].hp-MOB[b].hp).slice(0,3);if(!ty.length)return;const pri=t=>t==='skelly'?-1:t==='bonethrower'?1:0;ty.sort((a,b)=>pri(a)-pri(b));const lastR=ty[ty.length-1]==='bonethrower';const sh=ty.length===1?[1]:ty.length===2?(lastR?[.85,.15]:[.6,.4]):lastR?[.62,.28,.1]:[.45,.33,.22];const HN=def.hordeN||14;r.waves=[...r.waves,ty.map((t,i)=>[t,Math.round(HN*sh[i])])];r.hordeW=r.waves.length-1});
  const org=!!def.outdoor&&!def.strip;
  ROOMS.forEach((r,i)=>{R[r.id]=r;r.i=i;r.x0=r.fx-1;r.y0=r.fy-1;r.px=r.fx*T;r.py=r.fy*T;r.pw=RW*T;r.ph=RH*T;r.cxp=r.px+r.pw/2;r.cyp=r.py+r.ph/2;
   const sd=hash(r.fx,r.fy)*20,ind=(t,k)=>org?Math.round(1+1.15*Math.sin(t*.5+sd+k*1.9)):0,rc=org?4.2:0;
@@ -2600,7 +2600,7 @@ function startRoom(r,p){r.active=true;G.activeRoom=r;r.wave=0;r.spawnDelay=.9;up
  if(r.boss)banner(LV.bossName,'Boss · '+r.name,2.8);else banner(r.name,`Wave 1 of ${r.waves.length}`,1.8)}
 function spawnWave(r){const np=G.players.length,horde=r.hordeW===r.wave;let hi=0;
  r.waves[r.wave].forEach(([type,n])=>{if(MOB[type].boss){const e=spawnEnemy(type,r.cxp+T*4,r.cyp,1.2);G.boss=e;if(type==='alpha')packSpawn(e,r);return}
-  const count=Math.round(n*(1+.4*(np-1)));for(let i=0;i<count;i++){const s=horde?randomSpot(r,230):randomSpot(r);spawnEnemy(type,s.x,s.y,horde?.4+Math.random()*1.6:.8+i*.06)}});
+  const count=Math.max(1,Math.round(n*(1+(horde?.2:.4)*(np-1))));for(let i=0;i<count;i++){const s=horde?randomSpot(r,230):randomSpot(r);const e=spawnEnemy(type,s.x,s.y,horde?.4+Math.random()*1.6:.8+i*.06);if(horde&&e){e.hp*=2;e.maxHp*=2;e.xpMul=2}}});
  if(horde){}else if(r.wave>0)toast(`Wave ${r.wave+1} of ${r.waves.length}`);sfx(200,.3,'sine',.04,2)}
 function clearRoom(r){r.cleared=true;r.active=false;G.activeRoom=null;updateLocks();if(LV.lay==='hub'&&!r.boss){const n=ROOMS.filter(q=>!q.boss&&q.waves.length&&q.cleared).length,m=ROOMS.filter(q=>!q.boss&&q.waves.length).length;if(gateOpen()){banner('The gate is open','Every shrine is lit',2.8);boom(.4,.08,900)}else toast('Shrine lit · '+n+' of '+m)}
  sfx(523,.12,'triangle',.05);setTimeout(()=>sfx(659,.12,'triangle',.05),110);setTimeout(()=>sfx(784,.25,'triangle',.05),220);
@@ -2896,7 +2896,7 @@ function kill(e){if(e.dead)return;e.dead=true;if(e.type==='tie'&&e.zone){const z
  G.fx.push({type:'pop',x:e.x,y:e.y,r:e.r,col:MOB[e.type].col,life:.22,max:.22});
  if(bossK&&!LV.hub&&Math.random()<.4){G.picks.push({kind:'chest',super:1,...dropSpot(e.x,e.y),t:-.6,drop:1});setTimeout(()=>{if(!G)return;ring(e.x,e.y,8,110,'#fff1a8',.6,7);burst(e.x,e.y,'#ffd84a',30,280);burst(e.x,e.y,'#ff8fc8',16,220);[0,1,2,3,4].forEach(i=>setTimeout(()=>sfx(660+i*220,.1,'triangle',.05),i*80));toast('A SUPER chest dropped!');if(G.toast)G.toast.dur=3},600)}
  if(!bossK&&!LV.hub&&(G.wchN||0)<6&&Math.random()<.04){G.wchN=(G.wchN||0)+1;G.picks.push({kind:'wchest',...dropSpot(e.x,e.y),t:0,drop:1});burst(e.x,e.y,'#c98a4a',10,160);sfx(660,.08,'triangle',.03);sfx(990,.08,'triangle',.03)}
-  else if(!bossK&&!LV.hub&&(G.chestN||0)<2&&Math.random()<.012){G.chestN=(G.chestN||0)+1;G.picks.push({kind:'chest',...dropSpot(e.x,e.y),t:0,drop:1});ring(e.x,e.y,6,70,'#ffd84a',.4,5);burst(e.x,e.y,'#ffc23a',18,220);[0,1,2].forEach(i=>setTimeout(()=>sfx(880+i*220,.08,'triangle',.04),i*70));toast('A treasure chest dropped!')}gainXp(XPV[e.type]||0);for(const q of G.players)if(q.siphon&&!q.down)q.mana=Math.min(q.maxMana,q.mana+5);G.leechN=(G.leechN||0)+1;if(G.leechN>=0)for(const q of G.players)if(q.leech&&!q.down&&q.hp<q.maxHp){q.hp=Math.min(q.maxHp,q.hp+2)}
+  else if(!bossK&&!LV.hub&&(G.chestN||0)<2&&Math.random()<.012){G.chestN=(G.chestN||0)+1;G.picks.push({kind:'chest',...dropSpot(e.x,e.y),t:0,drop:1});ring(e.x,e.y,6,70,'#ffd84a',.4,5);burst(e.x,e.y,'#ffc23a',18,220);[0,1,2].forEach(i=>setTimeout(()=>sfx(880+i*220,.08,'triangle',.04),i*70));toast('A treasure chest dropped!')}gainXp((XPV[e.type]||0)*(e.xpMul||1));for(const q of G.players)if(q.siphon&&!q.down)q.mana=Math.min(q.maxMana,q.mana+5);G.leechN=(G.leechN||0)+1;if(G.leechN>=0)for(const q of G.players)if(q.leech&&!q.down&&q.hp<q.maxHp){q.hp=Math.min(q.maxHp,q.hp+2)}
  const lucky=G.players.some(q=>q.perks&&q.perks.lucky);const col=MOB[e.type].col;burst(e.x,e.y,col,14,200);burst(e.x,e.y,'#ffffff',5,120);ring(e.x,e.y,e.r*.5,e.r*2.2,col,.3,3);sfx(rnd(300,380),.12,'square',.03,.4);boom(.12,.04,1500);
  if(e.type==='moth')for(let i=0;i<6;i++)ebullet(e.x,e.y,i/6*TAU+Math.random(),95,'ink');
  if(MOB[e.type].mega)startLumenRescue(e);
