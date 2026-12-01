@@ -1763,7 +1763,7 @@ function featsMore(F,o){const {li,reg,mids,spot,Hh}=o;if(!mids.length)return;
  const pool=r=>{const q=aspot(r,r.i*5+77,T*3.1,T*1.9,0,1);if(!q)return;const W={k:'water',x:q[0],y:q[1],rx:T*3.1,ry:T*1.9,room:r.i,t:0,plats:[]};for(let i=0;i<4;i++){const a=i/4*TAU+.4;W.plats.push({k:'shell',x:q[0]+Math.cos(a)*T*1.6,y:q[1]+Math.sin(a)*T*.9,rx:T*.62,ry:T*.42,on:0,sink:0})}W.plats.push({k:'shell',x:q[0],y:q[1],rx:T*.62,ry:T*.42,on:0,sink:0});F.push(W)};
  mids.forEach((r,m)=>{if((reg===0&&m===1)||(reg===4&&m===0)||(reg===1&&m===1))river(r,'beast');if(reg===2&&m===0)river(r,'lily')});
  mids.forEach((r,m)=>{const b=m*11+300;
-  if(reg===0){add('gloom',r,b,4,{rx:T*3.2,ry:T*2.2,lit:0});add('warren',r,b+1,3,{n:3,cd:2});add('warren',r,b+2,3,{n:3,cd:3.5})}
+  if(reg===0){add('warren',r,b+1,3,{n:3,cd:2});add('warren',r,b+2,3,{n:3,cd:3.5})}
   if(reg===1){if(m%2===0)F.push({k:'tide',room:r.i,t:Hh(b,3)*4,lv:0});else if(m!==1)pool(r)}
   if(reg===2){add('size',r,b,3,{big:0});add('size',r,b+1,3,{big:1})}
   if(reg===3){const y=r.py+T*(2.5+Hh(b,5)*(RH-5));F.push({k:'cart',room:r.i,y,x0:r.px+T*.6,x1:r.px+(RW-.6)*T,t:3+Hh(b,6)*3,st:0});add('crystal',r,b+1,3);add('crystal',r,b+2,3)}
