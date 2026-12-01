@@ -1080,8 +1080,10 @@ function readInput(p){const I={mx:0,my:0,ax:0,ay:0,fire:false,dash:false,skill:f
   I.skill=kpress.has('KeyE')||mouse.rpress||(tSkill&&!tAlt);I.skill2=kpress.has('KeyQ')||kpress.has('KeyR')||(tSkill2&&!tAlt);I.skill3=kpress.has('KeyF')||(tSkill3&&!tAlt);I.alt1=kpress.has('Digit1')||(tSkill&&tAlt);I.alt2=kpress.has('Digit2')||(tSkill2&&tAlt);I.alt3=kpress.has('Digit3')||(tSkill3&&tAlt);
   if(inputKind!=='touch'&&p.lastAtk==='slash'&&p.alt&&p.alt.some(Boolean)){[I.skill,I.alt1]=[I.alt1,I.skill];[I.skill2,I.alt2]=[I.alt2,I.skill2];[I.skill3,I.alt3]=[I.alt3,I.skill3]}
  }else{const P=PADS.find(q=>'pad'+q.index===p.src);if(!P)return I;
-  let [mx,my]=dz(P.axes[0]||0,P.axes[1]||0,.2);mx+=(P.b[15]?1:0)-(P.b[14]?1:0);my+=(P.b[13]?1:0)-(P.b[12]?1:0);I.mx=mx;I.my=my;
+  let [mx,my]=dz(P.axes[0]||0,P.axes[1]||0,.2);if(!P.net){mx+=(P.b[15]?1:0)-(P.b[14]?1:0);my+=(P.b[13]?1:0)-(P.b[12]?1:0)}I.mx=mx;I.my=my;
   const [ax,ay]=dz(P.axes[2]||0,P.axes[3]||0,.3);if(ax||ay){I.ax=ax;I.ay=ay;I.hasAim=true;I.fire=true}
+  if(P.net){if(P.b[7])p.lastAtk='mana';if(P.b[6])p.lastAtk='slash';p._stickSlash=false;if(P.b[6]||((ax||ay)&&p.lastAtk==='slash'&&!P.b[7])){I.fire=false;p._stickSlash=true}if(P.b[7])I.fire=true;
+   const md=!!P.b[4]&&!!(p.alt&&p.alt.some(Boolean));I.pot=P.pr[12];I.dash=P.pr[0];I.jump=P.pr[1];I.skill=!md&&P.pr[2];I.skill2=!md&&P.pr[5];I.skill3=!md&&P.pr[3]&&!!SPELL3[p.el];I.alt1=md&&P.pr[2];I.alt2=md&&P.pr[5];I.alt3=md&&P.pr[3];return I}
   const NSG=true,sw=nsMenu(),rb=i=>sw&&i<2?P.b[1-i]:P.b[i],rp=i=>sw&&i<2?P.pr[1-i]:P.pr[i];
   if(NSG&&rp(2)&&!LV.hub){p.lastAtk=p.lastAtk==='slash'?'mana':'slash';toast('P'+(p.slot+1)+': '+(p.lastAtk==='slash'?'heavy attack'+(p.alt&&p.alt.some(Boolean)?' + second spells':''):'spell attack'+(p.alt&&p.alt.some(Boolean)?' + first spells':'')));sfx(p.lastAtk==='slash'?420:760,.06,'triangle',.03,1.3)}
   p._stickSlash=false;if(p.lastAtk==='slash'){if(ax||ay||P.b[7]){I.fire=false;p._stickSlash=true}}else if(P.b[7])I.fire=true;
@@ -6301,11 +6303,14 @@ function netTr(){return NET.kind==='bc'?bcTr():NET.kind==='ws'?wsTr():peerTr()}
 function wsTr(){const me='g'+Math.random().toString(36).slice(2,8);let ws=null,q=[];return{kind:'ws',id:me,open(code,host,cb){this.id=host?'host':me;this.host=host;const url=new URLSearchParams(location.search).get('relay');ws=new WebSocket(url);ws.onopen=()=>{ws.send(JSON.stringify({join:code,id:this.id}));for(const m of q)ws.send(m);q=[];cb.open()};ws.onerror=()=>cb.err('Could not reach the relay');ws.onclose=()=>cb.leave('host');ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(er){return}if(this.host){if(d.to!=='host')return}else{if(d.from!=='host'||(d.to&&d.to!==this.id))return}cb.msg(d.from,d.m)}},send(to,m){const s=JSON.stringify({to:this.host?(to||null):'host',m});if(ws&&ws.readyState===1)ws.send(s);else q.push(s)},close(){try{ws&&ws.close()}catch(e){}ws=null}}}
 function bcTr(){const me='g'+Math.random().toString(36).slice(2,8);let ch=null;return{kind:'bc',id:me,open(code,host,cb){this.id=host?'host':me;this.host=host;ch=new BroadcastChannel('kol-'+code);ch.onmessage=e=>{const d=e.data;if(!d||d.from===this.id)return;if(this.host){if(d.to!=='host')return}else{if(d.from!=='host'||(d.to&&d.to!==this.id))return}cb.msg(d.from,d.m)};setTimeout(()=>cb.open(),30)},send(to,m){if(!ch)return;ch.postMessage({from:this.id,to:this.host?(to||null):'host',m})},close(){try{ch&&ch.close()}catch(e){}ch=null}}}
 function loadPeer(){if(window.Peer)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load the online library'));document.head.appendChild(s)})}
+const NETCHK={};function netUnchunk(from,d,fn){if(!d||d.t!=='ch'){fn(d);return}let B=NETCHK[from];if(!B||B.id!==d.id||d.i===0)B=NETCHK[from]={id:d.id,p:[]};B.p[d.i]=d.d;if(d.i===d.n-1){delete NETCHK[from];if(B.p.filter(x=>x!=null).length!==d.n)return;let m=null;try{m=JSON.parse(B.p.join(''))}catch(e){return}fn(m)}}
 function peerTr(){return{kind:'peer',conns:{},open(code,host,cb){loadPeer().then(()=>{const id='knightsoflumen-'+code.toLowerCase();this.host=host;
   const P=this.peer=new window.Peer(host?id:undefined,{debug:0});P.on('error',e=>cb.err(e&&e.type==='unavailable-id'?'That room code is taken':e&&e.type==='peer-unavailable'?'No game with that code':(e&&e.type)||'Connection problem'));
-  if(host){P.on('open',()=>cb.open());P.on('connection',c=>{c.on('open',()=>{this.conns[c.peer]=c});c.on('data',d=>cb.msg(c.peer,d));c.on('close',()=>{delete this.conns[c.peer];cb.leave(c.peer)})})}
-  else P.on('open',pid=>{this.id=pid;const c=this.c=P.connect(id,{reliable:true,serialization:'json'});c.on('open',()=>cb.open());c.on('data',d=>cb.msg('host',d));c.on('close',()=>cb.leave('host'))})}).catch(e=>cb.err(e.message||'Could not go online'))},
- send(to,m){try{if(!this.host){if(this.c&&this.c.open)this.c.send(m);return}if(to){const c=this.conns[to];if(c&&c.open)c.send(m)}else for(const k in this.conns){const c=this.conns[k];if(c.open)c.send(m)}}catch(e){}},close(){try{this.peer&&this.peer.destroy()}catch(e){}}}}
+  if(host){P.on('open',()=>cb.open());P.on('connection',c=>{c.on('open',()=>{this.conns[c.peer]=c});c.on('data',d=>netUnchunk(c.peer,d,m=>cb.msg(c.peer,m)));c.on('close',()=>{delete this.conns[c.peer];cb.leave(c.peer)})})}
+  else P.on('open',pid=>{this.id=pid;const c=this.c=P.connect(id,{reliable:true,serialization:'json'});c.on('open',()=>cb.open());c.on('data',d=>netUnchunk('host',d,m=>cb.msg('host',m)));c.on('close',()=>cb.leave('host'))})}).catch(e=>cb.err(e.message||'Could not go online'))},
+ send(to,m){try{let list=[m];const s=JSON.stringify(m);if(s.length>5000){const id=this.cid=(this.cid||0)+1,n=Math.ceil(s.length/5000);list=[];for(let i=0;i<n;i++)list.push({t:'ch',id,i,n,d:s.slice(i*5000,(i+1)*5000)})}
+  const out=c=>{if(c&&c.open)for(const q of list)c.send(q)};if(!this.host){out(this.c);return}if(to)out(this.conns[to]);else for(const k in this.conns)out(this.conns[k])}catch(e){}},
+ busy(){let mx=0;const chk=c=>{try{const d=c&&(c.dataChannel||c._dc);if(d&&d.bufferedAmount>mx)mx=d.bufferedAmount}catch(e){}};if(this.host)for(const k in this.conns)chk(this.conns[k]);else chk(this.c);return mx},close(){try{this.peer&&this.peer.destroy()}catch(e){}}}}
 /* ---- host ---- */
 function netCode(){let s='';for(let i=0;i<4;i++)s+=NETCH[Math.floor(Math.random()*NETCH.length)];return s}
 function netHost(){netStop();NET.kind=netKind();NET.role='host';NET.code=netCode();NET.peers={};NET.nk=0;NET.full=true;NET.msg='Opening a room…';NET.ui='host';const tr=NET.tr=netTr();
@@ -6316,70 +6321,81 @@ function netHostMsg(from,m){if(!m||!m.t)return;const pr=NET.peers[from];
   const P=NET.peers[from]={bud:Array.isArray(m.bud)?m.bud.filter(id=>typeof id==='string'&&BUDDY.some(b=>b.id===id)).slice(0,3):[],id:from,k:NET.nk++,el:ELS.includes(m.el)?m.el:'ember',name:String(m.name||'Friend').slice(0,14),data:m.data||{},b:0,pb:0,ax:[0,0,0,0],seen:performance.now()};
   if(G)addNetPlayer(P);netSendLv(from);toast(P.name+' joined online as '+EL[P.el].name);sfx(660,.15,'triangle',.05,1.5);return}
  if(!pr)return;pr.seen=performance.now();
- if(m.t==='in'){pr.b=m.b|0;if(Array.isArray(m.a))pr.ax=m.a.map(v=>clamp(+v||0,-1,1));pr.lat=m.ts||0}
+ if(m.t==='in'){const nb=m.b|0;pr.hit=(pr.hit|0)|(nb&~pr.b);pr.b=nb;if(Array.isArray(m.a))pr.ax=m.a.map(v=>clamp(+v||0,-1,1));pr.lat=m.ts||0}
  else if(m.t==='buy'){const p=G&&G.players.find(q=>q.netId===from);if(p&&typeof m.id==='string'){buyNode0(p,m.id);recalc(p)}}
  else if(m.t==='perk'){const q=G&&G.perkQ&&G.perkQ[0];if(mode==='perk'&&q&&q.p&&q.p.netId===from)takePerk(m.i|0)}
+ else if(m.t==='resync'){if(!(pr.rsT>performance.now()-2500)){pr.rsT=performance.now();NET.full=true}}
  else if(m.t==='bye')netDrop(from)}
 function addNetPlayer(P){if(!G||G.players.some(q=>q.netId===P.id))return;const a=camPl()[0]||G.players[0],x=a?a.x+rnd(-30,30):R.start.cxp,y=a?a.y+rnd(-20,20):R.start.cyp;const p=addPlayer('pad'+(100+P.k),P.el,x,y);loadInto(p,P.data);p.net=1;p.who=null;p.netId=P.id;p.budL=P.bud||[];p.netName=P.name;p.auto=false;p.inv=2;resolve(p,p.r);burst(p.x,p.y,EL[p.el].main,16);NET.full=true}
 function netSendLv(to){if(!NET.lv)return;NET.full=true;const msg={t:'lv',id:NET.lv.id,seed:NET.lv.seed,you:to};if(to)NET.tr.send(to,msg);else for(const k in NET.peers)NET.tr.send(k,Object.assign({},msg,{you:k}))}
 function netDrop(id){const P=NET.peers[id];if(!P)return;delete NET.peers[id];if(G){const p=G.players.find(q=>q.netId===id);if(p){G.players=G.players.filter(q=>q!==p);G.players.forEach((q,i)=>q.slot=i);G.summons=(G.summons||[]).filter(s=>s.owner!==p);if(G.allies)G.allies=G.allies.filter(a=>a.owner!==p)}}toast(P.name+' left the game');NET.full=true}
 function netBeforeNew(){if(!netHost_()||!G)return;for(const id in NET.peers){const P=NET.peers[id],p=G.players.find(q=>q.netId===id);if(!p)continue;P.data={lv:p.lv,xp:p.xp,pts:p.pts,up:p.up.slice(),tree:Object.assign({},p.tree||{})};NET.tr.send(id,{t:'prog',el:P.el,d:P.data})}}
 function netAfterNew(){if(!netHost_()||!G)return;for(const id in NET.peers)addNetPlayer(NET.peers[id]);netSendLv(null)}
-function netPads(){if(!netHost_()||(mode!=='play'&&mode!=='perk')||!G)return;for(const id in NET.peers){const P=NET.peers[id];if(!G.players.some(q=>q.netId===id))continue;const b=[],pr=[];for(let i=0;i<17;i++){b[i]=!!(P.b&1<<i);pr[i]=b[i]&&!(P.pb&1<<i)}P.pb=P.b;PADS.push({index:100+P.k,axes:P.ax.slice(),b,pr,net:1})}}
+function netPads(){if(!netHost_()||(mode!=='play'&&mode!=='perk')||!G)return;for(const id in NET.peers){const P=NET.peers[id];if(!G.players.some(q=>q.netId===id))continue;const b=[],pr=[];const hit=P.hit|0;P.hit=0;for(let i=0;i<17;i++){pr[i]=!!(hit&1<<i);b[i]=!!(P.b&1<<i)||pr[i]}PADS.push({index:100+P.k,axes:P.ax.slice(),b,pr,net:1})}}
 /* snapshots: every tracked object gets an id; only fields that changed since the last one are sent */
-const NSKIP={hist:1,dHit:1,hit:1,flowT:1,lastIn:1};
+const NSKIP={hist:1,dHit:1,hit:1,flowT:1,lastIn:1,seeT:1},NQ={x:1,y:1,lx:1,ly:1,vx:4,vy:4};
 function nId(o){let i=NET.ids.get(o);if(!i){i=NET.nid++;NET.ids.set(o,i)}return i}
 function nVal(v,d){if(v===null)return null;const t=typeof v;if(t==='number')return Number.isFinite(v)?Math.round(v*100)/100:0;if(t==='string'||t==='boolean')return v;if(t!=='object')return undefined;
  if(NET.trk.has(v))return{$:nId(v)};if(v.waves&&v.pw&&ROOMS.indexOf(v)>=0)return{$R:ROOMS.indexOf(v)};if(d>=4)return undefined;
  if(Array.isArray(v)){if(v.length>300)return undefined;return v.map(x=>{const y=nVal(x,d+1);return y===undefined?null:y})}
  const pt=Object.getPrototypeOf(v);if(pt!==Object.prototype&&pt!==null)return undefined;const o={};for(const k in v){if(k[0]==='_'||NSKIP[k])continue;const y=nVal(v[k],d+1);if(y!==undefined)o[k]=y}return o}
 const plainObj=v=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
-function netSnap(){const S={t:'s',c:{},o:{},g:{},m:mode,p:[],a:NET.sfxQ.splice(0)};if(NET.full){NET.last={};NET.cs={};NET.lastG={};S.full=1;NET.full=false}
+const nPred=(R,now)=>{const v=R.v+R.r*(now-R.t);return R.r<0&&R.v>0&&v<0?0:v};
+function netSnap(){const S={t:'s',c:{},o:{},g:{},m:mode,p:[],a:NET.sfxQ.splice(0)},now=G.time||0;if(NET.full){NET.last={};NET.lastN={};NET.cs={};NET.lastG={};S.full=1;NET.full=false}if(!NET.lastN)NET.lastN={};
  NET.trk=new Set();const C={ROOMS};const objK=[];
  for(const k in G){const v=G[k];if(k==='parts'||k==='mapBig'||k==='scopeV'||k==='rsc')continue;if(Array.isArray(v)){if(v.every(plainObj))C[k]=v;else S.g[k]=v}else if(plainObj(v))objK.push(k);else S.g[k]=v}
  for(const k in C)for(const o of C[k])NET.trk.add(o);for(const k of objK){if(!NET.trk.has(G[k])){C['@'+k]=[G[k]];NET.trk.add(G[k])}else S.g[k]=G[k]}
  for(const k in C){const ids=C[k].map(nId),js=ids.join(',');if(NET.cs[k]!==js){S.c[k]=ids;NET.cs[k]=js}}
  for(const k in NET.cs)if(!C[k]){S.c[k]=null;delete NET.cs[k]}
- const live=new Set();for(const k in C)for(const o of C[k]){const id=nId(o);if(live.has(id))continue;live.add(id);const L=NET.last[id]||(NET.last[id]={}),ch={};let any=false;
-  for(const f in o){if(f[0]==='_'||NSKIP[f])continue;const y=nVal(o[f],1);if(y===undefined)continue;const js=JSON.stringify(y);if(L[f]!==js){L[f]=js;ch[f]=y;any=true}}
+ const live=new Set();for(const k in C)for(const o of C[k]){const id=nId(o);if(live.has(id))continue;live.add(id);const L=NET.last[id]||(NET.last[id]={}),LN=NET.lastN[id]||(NET.lastN[id]={}),ch={};let any=false;
+  for(const f in o){if(f[0]==='_'||NSKIP[f])continue;const raw=o[f];
+   if(typeof raw==='number'&&Number.isFinite(raw)&&!NQ[f]){let Rk=LN[f];if(Rk&&L[f]==='#'){const ok=Math.abs(raw-nPred(Rk,now))<.045;const pv=Rk.pv,pt=Rk.pt;Rk.pv=raw;Rk.pt=now;if(ok){if(!Rk.r)Rk.c=0;continue}const d=now>pt?(raw-pv)/(now-pt):0,cand=Math.abs(d-1)<.2?1:Math.abs(d+1)<.2?-1:0,r=cand&&cand===Rk.c?cand:0,y=Math.round(raw*100)/100;Rk.c=cand;Rk.v=y;Rk.r=r;Rk.t=now;ch[f]=r?{$r:r,v:y}:y;any=true;continue}
+    const y=Math.round(raw*100)/100;LN[f]={v:y,r:0,t:now,pv:raw,pt:now};L[f]='#';ch[f]=y;any=true;continue}
+   if(LN[f])delete LN[f];let y=nVal(raw,1);if(y===undefined)continue;if(typeof y==='number'&&NQ[f])y=Math.round(y/NQ[f])*NQ[f];const js=JSON.stringify(y);if(L[f]!==js){L[f]=js;ch[f]=y;any=true}}
   for(const f in L)if(!(f in o)){delete L[f];ch[f]={$u:1};any=true}if(any)S.o[id]=ch}
- for(const id in NET.last)if(!live.has(+id))delete NET.last[id];
+ for(const id in NET.last)if(!live.has(+id)){delete NET.last[id];delete NET.lastN[id]}
  for(const k in S.g){const y=nVal(S.g[k],1),js=JSON.stringify(y);if(NET.lastG[k]===js){delete S.g[k];continue}NET.lastG[k]=js;S.g[k]=y===undefined?null:y}
- for(const q of G.parts){if(NET.partSeen.has(q))continue;NET.partSeen.add(q);if(S.p.length<140)S.p.push(nVal(q,1))}
+ for(const q of G.parts){if(NET.partSeen.has(q))continue;NET.partSeen.add(q);if(S.p.length<10&&q.life>.15&&typeof q.col==='string')S.p.push([Math.round(q.x),Math.round(q.y),Math.round(q.vx||0),Math.round(q.vy||0),Math.round(q.life*100)/100,Math.round((q.max||q.life)*100)/100,q.col,Math.round((q.r||3)*10)/10,q.type||'dot',q.g||0])}
  return S}
 function netTick(dt){if(!NET||!NET.role)return;const now=performance.now();
- if(NET.role==='host'){if(!NET.nk)return;for(const id in NET.peers)if(now-NET.peers[id].seen>9000)netDrop(id);if(!Object.keys(NET.peers).length)return;NET.snapT-=dt;if(NET.snapT>0)return;NET.snapT=1/12;
+ if(NET.role==='host'){if(!NET.nk)return;for(const id in NET.peers)if(now-NET.peers[id].seen>9000)netDrop(id);if(!Object.keys(NET.peers).length)return;NET.snapT-=dt;if(NET.snapT>0)return;if(NET.tr.busy&&NET.tr.busy()>40000&&(NET.skipN=(NET.skipN||0)+1)<8){NET.snapT=1/24;return}NET.skipN=0;NET.snapT=1/12;
   if(G&&(mode==='play'||mode==='perk'||mode==='pause'||mode==='win'||mode==='over'||mode==='cook'||mode==='tree'||mode==='slots'||mode==='shop'||mode==='forge'||mode==='feed'||mode==='buddies'||mode==='story'||mode==='net'||mode==='lobby')){try{const S=netSnap();NET.tr.send(null,S)}catch(e){console.error(e)}}else{NET.tr.send(null,{t:'m',m:mode})}}}
 /* ---- guest ---- */
 function netJoin(code){netStop();NET.kind=netKind();NET.role='guest';NET.code=code;NET.ui='joining';NET.msg='Connecting…';NET.objs={};NET.cont={};NET.seenT=performance.now();const tr=NET.tr=netTr();
  const W=NET.retry&&NET.who?NET.who:myWho(),live=NET.retry&&G&&G.players&&G.players.find(p=>p.netId===NET.myId),d=live&&live.lv?{lv:live.lv,xp:live.xp,pts:live.pts,up:live.up,tree:live.tree}:KN(NET.el,W)||{},nm=W==='p1'&&whoName(W)==='Player 1'?EL[NET.el].name:whoName(W);NET.who=W;tr.open(code,false,{open(){NET.msg='Joining…';tr.send(null,{t:'hello',el:NET.el,name:nm,bud:myBudL(NET.el,W),data:{lv:d.lv||1,xp:d.xp||0,pts:d.pts||0,up:d.up||[0,0,0],tree:d.tree||{}}})},msg:(f,m)=>{if(NET.tr===tr)netGuestMsg(m)},leave:()=>{if(NET.tr===tr&&NET.role==='guest'){netLeave();toast('The host closed the game')}},err:e=>{if(NET.tr!==tr)return;if(NET.retry){NET.role='guest';netLeave();toast("Couldn't reach the host again · back at the cave");return}NET.msg=String(e);NET.ui='join';NET.role=null}})}
 function netGuestMsg(m){if(!m||!m.t)return;NET.seenT=performance.now();
  if(m.t==='lv'){NET.myId=m.you;const L=m.id==='hub'?HUB:LEVELS[m.id];if(!L)return;seeded(m.seed|0,()=>buildLevel0(L));newGame0([{src:'net',el:NET.el}]);if(L===HUB)hubTorchFix();NET.objs={};NET.cont={};NET.pp=null;NET.retry=0;mode='play';NET.ui='joined';NET.msg='';G.toast=null;return}
- if(m.t==='s'){if(G&&LV)netApply(m);return}
+ if(m.t==='s'){if(G&&LV){try{netApply(m)}catch(e){console.error(e);netResync()}}return}
  if(m.t==='m'){NET.hostMode=m.m;return}
  if(m.t==='prog'){const d=m.d||{};KNset(m.el,NET.who,Object.assign({},KN(m.el,NET.who)||{},{lv:d.lv,xp:d.xp,pts:d.pts,up:d.up,tree:d.tree}));writeSave();return}
  if(m.t==='full'){NET.msg='That game is full';NET.ui='join';netStop()}}
+function netResync(){const now=performance.now();if(NET.rsT>now-3000)return;NET.rsT=now;try{NET.tr.send(null,{t:'resync'})}catch(e){}}
 function nRes(v){if(v==null||typeof v!=='object')return v;if(v.$!=null)return NET.objs[v.$]||(NET.objs[v.$]={});if(v.$R!=null)return ROOMS[v.$R];if(Array.isArray(v))return v.map(nRes);const o={};for(const k in v)o[k]=nRes(v[k]);return o}
-function netApply(S){if(S.full){NET.objs={};NET.cont={}}
+function netApply(S){if(S.full){NET.objs={};NET.cont={};NET.rates={}}if(!NET.rates)NET.rates={};
  for(const k in S.c){if(S.c[k]===null){delete NET.cont[k];if(k[0]==='@')delete G[k.slice(1)];continue}NET.cont[k]=S.c[k];if(k==='ROOMS')S.c[k].forEach((id,i)=>{if(ROOMS[i])NET.objs[id]=ROOMS[i]})}
  for(const k in NET.cont)for(const id of NET.cont[k])if(!NET.objs[id])NET.objs[id]={};
- const meO=G.players&&G.players.find(p=>p.netId===NET.myId);for(const id in S.o){const o=NET.objs[id]||(NET.objs[id]={}),F=S.o[id],fresh=o.x==null;for(const k in F){let v=F[k];if(v&&v.$u){delete o[k];continue}v=nRes(v);if(o===meO&&(k==='x'||k==='y')&&typeof v==='number'){o['s'+k]=v;continue}if(!fresh&&(k==='x'||k==='y')&&typeof v==='number'&&typeof o[k]==='number'&&Math.abs(v-o[k])<180){o[k==='x'?'__x':'__y']=v;continue}o[k]=v;if(k==='x')o.__x=undefined;if(k==='y')o.__y=undefined}}
+ const meO=G.players&&G.players.find(p=>p.netId===NET.myId);for(const id in S.o){const o=NET.objs[id]||(NET.objs[id]={}),F=S.o[id],fresh=o.x==null;for(const k in F){let v=F[k];const RT=NET.rates[id];if(RT&&RT[k]!=null)delete RT[k];if(v&&v.$u){delete o[k];continue}if(v&&v.$r){(NET.rates[id]||(NET.rates[id]={}))[k]={v:v.v,r:v.$r,t:(S.g&&typeof S.g.time==='number'?S.g.time:G.time)||0};o[k]=v.v;continue}v=nRes(v);if(o===meO&&(k==='x'||k==='y')&&typeof v==='number'){o['s'+k]=v;continue}if(!fresh&&(k==='x'||k==='y')&&typeof v==='number'&&typeof o[k]==='number'&&Math.abs(v-o[k])<180){o[k==='x'?'__x':'__y']=v;continue}o[k]=v;if(k==='x')o.__x=undefined;if(k==='y')o.__y=undefined}}
  for(const k in NET.cont){if(k==='ROOMS')continue;const arr=NET.cont[k].map(id=>NET.objs[id]);if(k[0]==='@')G[k.slice(1)]=arr[0];else G[k]=arr}
  for(const k in S.g)G[k]=nRes(S.g[k]);
- for(const q of S.p||[])if(q)G.parts.push(q);for(const a of S.a||[])try{sfx.apply(null,a)}catch(e){}
+ if((NET.gcN=(NET.gcN||0)+1)%240===0){const keep=new Set();for(const k in NET.cont)for(const id of NET.cont[k])keep.add(String(id));for(const id in NET.objs)if(!keep.has(id)){delete NET.objs[id];delete NET.rates[id]}}
+ for(const q of S.p||[])if(q&&G.parts.length<500)G.parts.push(Array.isArray(q)?{x:q[0],y:q[1],vx:q[2],vy:q[3],life:q[4],max:q[5],col:q[6],r:q[7],type:q[8],g:q[9]}:q);for(const a of S.a||[])try{sfx.apply(null,a)}catch(e){}
  NET.hostMode=S.m||'play';const me=G.players.find(p=>p.netId===NET.myId);if(me){me.src='kb'}}
 function guestUpdate(dt){G.time+=dt;if(kpress.has('Escape')||kpress.has('KeyP')||PADS.some(P=>P.pr[9])){mode='pause';return}
- netSendInput(dt);const k=1-Math.exp(-dt*16);for(const id in NET.objs){const o=NET.objs[id];if(o.__x!=null){o.x+=(o.__x-o.x)*k;if(Math.abs(o.__x-o.x)<.2){o.x=o.__x;o.__x=undefined}}if(o.__y!=null){o.y+=(o.__y-o.y)*k;if(Math.abs(o.__y-o.y)<.2){o.y=o.__y;o.__y=undefined}}}
+ if(NET.rates&&NET.hostMode==='play'){const now=G.time||0;for(const id in NET.rates){const o=NET.objs[id],RT=NET.rates[id];if(!o){delete NET.rates[id];continue}for(const f in RT)o[f]=nPred(RT[f],now)}}
+ netSendInput(dt);{const me=G.players&&G.players.find(p=>p.netId===NET.myId);if(me&&typeof me.x==='number'&&me.maxHp)NET.okT=performance.now();else if(performance.now()-(NET.okT||NET.seenT)>2000&&NET.hostMode==='play')netResync()}const k=1-Math.exp(-dt*16);for(const id in NET.objs){const o=NET.objs[id];if(o.__x!=null){o.x+=(o.__x-o.x)*k;if(Math.abs(o.__x-o.x)<.2){o.x=o.__x;o.__x=undefined}}if(o.__y!=null){o.y+=(o.__y-o.y)*k;if(Math.abs(o.__y-o.y)<.2){o.y=o.__y;o.__y=undefined}}}
  try{netPredict(dt)}catch(e){}updateParts(dt);if(G.shake>0)G.shake=Math.max(0,G.shake-dt*20);updateCam(dt);try{mmReveal(dt)}catch(e){}if(performance.now()-NET.seenT>10000){if(!NET.retry&&NET.code){NET.retry=1;const c=NET.code;netJoin(c);NET.role='guest';toast('Lost the host for a moment · rejoining…')}else{NET.role='guest';netLeave();toast('Lost the connection to the host')}}}
 function netLocalPad(){let b=0,ax=[0,0,0,0];const set=i=>{b|=1<<i};const P=PADS[0];
- if(P&&inputKind==='pad'){ax=[0,1,2,3].map(i=>P.axes[i]||0);for(let i=0;i<17;i++)if(P.b[i]&&i!==8&&i!==9)set(i);return{b,ax}}
+ const me=G&&G.players&&G.players.find(p=>p.netId===NET.myId),alts=!!(me&&me.alt&&me.alt.some&&me.alt.some(Boolean));
+ if(P&&inputKind==='pad'){const sw=nsMenu(),rb=i=>sw&&i<2?P.b[1-i]:P.b[i],rp=i=>sw&&i<2?P.pr[1-i]:P.pr[i];ax=[0,1,2,3].map(i=>P.axes[i]||0);ax[0]=clamp(ax[0]+(P.b[15]?1:0)-(P.b[14]?1:0),-1,1);ax[1]=clamp(ax[1]+(P.b[13]?1:0)-(P.b[12]?1:0),-1,1);
+  if(rp(2)&&!(LV&&LV.hub)){NET.sty=NET.sty==='slash'?'mana':'slash';toast(NET.sty==='slash'?'Heavy attack'+(alts?' + second spells':''):'Spell attack'+(alts?' + first spells':''));G.toast.dur=1.2}
+  const aim=Math.hypot(ax[2],ax[3])>.3;if(aim||P.b[7])set(NET.sty==='slash'?6:7);if(rb(3)||P.b[6])set(0);if(rb(1))set(1);if(rb(0))set(2);if(P.b[5])set(5);if(P.b[4])set(3);if(NET.sty==='slash'&&alts)set(4);if(P.b[12])set(12);return{b,ax}}
  let mx=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),my=(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);if(tstick.move){mx+=tstick.move.vx;my+=tstick.move.vy}
  let aX=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0),aY=(keys.has('ArrowDown')?1:0)-(keys.has('ArrowUp')?1:0),aim=!!(aX||aY);
  if(!aim&&tstick.aim&&tstick.aim.len>.25){aX=tstick.aim.vx;aY=tstick.aim.vy;aim=true}
  if(!aim&&mouse.active&&mouse.down&&inputKind!=='touch'){const me=camPl()[0];if(me){const w=screenToWorld(mouse.x,mouse.y);aX=w.x-me.x;aY=w.y-me.y;aim=true;NET.sty='mana'}}
  if(keys.has('KeyV'))NET.sty='slash';const l=Math.hypot(aX,aY);ax=[clamp(mx,-1,1),clamp(my,-1,1),aim&&l?aX/l:0,aim&&l?aY/l:0];
  if(aim&&NET.sty==='mana')set(7);if((aim&&NET.sty==='slash')||keys.has('KeyV')||tSlash)set(6);
- if(keys.has('Space')||keys.has('ShiftLeft')||keys.has('ShiftRight')||tDash)set(0);if(keys.has('KeyC')||tJump)set(1);if(keys.has('KeyE')||tSkill||mouse.rpress)set(2);if(keys.has('KeyQ')||keys.has('KeyR')||tSkill2)set(5);if(keys.has('KeyF')||tSkill3)set(3);if(tAlt)set(4);if(keys.has('KeyH'))set(12);
+ if(keys.has('Space')||keys.has('ShiftLeft')||keys.has('ShiftRight')||tDash)set(0);if(keys.has('KeyC')||tJump)set(1);const a1=keys.has('Digit1'),a2=keys.has('Digit2'),a3=keys.has('Digit3'),anyA=a1||a2||a3,swp=inputKind!=='touch'&&NET.sty==='slash'&&alts;if(keys.has('KeyE')||tSkill||mouse.rpress||a1)set(2);if(keys.has('KeyQ')||keys.has('KeyR')||tSkill2||a2)set(5);if(keys.has('KeyF')||tSkill3||a3)set(3);if(inputKind==='touch'?tAlt:(anyA?!swp:swp))set(4);if(keys.has('KeyH'))set(12);
  return{b,ax}}
 function netSendInput(dt){const I=netLocalPad();NET.lastI=I;NET.latch|=I.b;NET.inT-=dt;const L=NET.sentI,chg=!L||L.b!==I.b||Math.abs(L.ax[0]-I.ax[0])+Math.abs(L.ax[1]-I.ax[1])>.25;if(NET.inT>0&&!(chg&&NET.inT<1/30-1/90))return;NET.sentI=I;NET.inT=1/30;NET.tr.send(null,{t:'in',b:NET.latch,a:I.ax.map(v=>Math.round(v*100)/100)});NET.latch=0}
 function netLeave(){const was=NET.role;if(was==='guest'&&G&&G.players){const me=G.players.find(p=>p.netId===NET.myId),sv=KN(NET.el,NET.who);if(me&&me.lv&&(!sv||(me.xp||0)>(sv.xp||0)))try{KNset(NET.el,NET.who,{lv:me.lv,xp:me.xp,pts:me.pts,up:(me.up||[0,0,0]).slice(),tree:Object.assign({},me.tree||{})});writeSave()}catch(e){}}
