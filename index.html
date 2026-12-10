@@ -6882,8 +6882,8 @@ function shopkeeper(x,y,s,t){const c=ctx;shadowAt(c,x,y+s*1.05,s*1.1,.3);c.begin
  rr(c,x-s*.35,y+s*.25,s*.7,s*.5,s*.08);fillStroke(c,'#8a5a32',s*.5);c.fillStyle='#ffd84a';ell(c,x,y+s*.42,s*.07,s*.07);c.fill()}
 /*@@part 12-lumen-love.js@@*/
 /* ---------- v188: Lumens grow up, talk in emote bubbles, and bring gifts ---------- */
-// Size: a newly rescued Lumen is about 60% of a buddy; at level 20 it's 130%.
-const lumGrow=lv=>.58+.72*Math.pow(Math.max(0,(lv||1)-1)/19,.85);
+// Size: a newly rescued Lumen is about 60% of a buddy; at level 50 (max) it's 130%.
+const lumGrow=lv=>.58+.72*Math.pow(Math.min(1,Math.max(0,(lv||1)-1)/49),.85);
 const LUMPAL={noctie:['#fff6c8','#ffd84a','#2a2a5e'],brina:['#cdf3ff','#5cc4ea','#1f4f7a'],hush:['#f4e2ff','#b88ae6','#4a2f6a'],quarra:['#f6ead6','#c9a06a','#5a3c22'],umbrin:['#b8a0e6','#4a2f8a','#1a1030'],rime:['#f4fbff','#9fd4f8','#2a4f7a'],kindle:['#fff0d6','#ff9a3a','#7a2a12'],zephyr:['#eaffff','#4fcfe6','#1f5a6a'],sprig:['#f0ffe8','#6fcf4f','#2a5a22'],solly:['#fffbe2','#ffc21a','#7a5212'],mossle:['#f2f2dc','#8f9a48','#3a3e1a'],glimmer:['#ffffff','#f2d27a','#6a5a2a'],twyla:['#fffdf2','#d8c27a','#3a2a5a']};
 // One cape per Lumen, given as its fifth favourite-food gift.
 for(const id in LUMENS){const P=LUMPAL[id]||['#ffffff','#c9c4e0','#2a2a5e'];CAPES.push({id:'lc_'+id,n:LUMENS[id].n+"'s Cape",p:0,rw:1,c1:P[2],c2:P[1],trim:P[0],b:{regen:1.05},d:'+5% mana refill · a gift from '+LUMENS[id].n})}
@@ -7659,7 +7659,7 @@ function drawForgeSt(x,y,t){const c=ctx;shadowAt(c,x,y+T*.55,T*1.1,.3);rr(c,x-T*
 const LUMFAV={noctie:'honey',brina:'fish',hush:'herb',quarra:'shroom',umbrin:'spice',rime:'meat',kindle:'spice',zephyr:'herb',solly:'honey',mossle:'shroom',sprig:'herb',glimmer:'golden',twyla:'golden'};
 const LUMKN={rime:'frost',umbrin:'rose',kindle:'ember',zephyr:'volt',sprig:'bloom',noctie:'moon'};
 const LUMACT={moonbeam:'noctie',tide:'brina',lull:'hush',quake:'quarra',gloom:'umbrin',chill:'rime'};
-const LUMMAX=20;
+const LUMMAX=50;
 function lumL(id){SAVE.lumLv=SAVE.lumLv||{};return SAVE.lumLv[id]||(SAVE.lumLv[id]={lv:1,xp:0})}
 function lumNeed(lv){return Math.round(20*Math.pow(lv,1.25))}
 function lumStars(lv){return Math.floor(lv/5)}
