@@ -7017,6 +7017,8 @@ function netSnap(){const S={t:'s',c:{},o:{},g:{},m:mode,p:[],a:NET.sfxQ.splice(0
  for(const q of G.parts){if(NET.partSeen.has(q))continue;NET.partSeen.add(q);if(S.p.length<10&&q.life>.15&&typeof q.col==='string')S.p.push([Math.round(q.x),Math.round(q.y),Math.round(q.vx||0),Math.round(q.vy||0),Math.round(q.life*100)/100,Math.round((q.max||q.life)*100)/100,q.col,Math.round((q.r||3)*10)/10,q.type||'dot',q.g||0])}
  return S}
 function netTick(dt){if(!NET||!NET.role)return;const now=performance.now();
+ // guests in a menu (level-up tree, pause, online screen) keep saying hello so the host doesn't drop them, and their knight stands still meanwhile
+ if(NET.role==='guest'){if(mode!=='play'&&NET.tr){NET.kaT=(NET.kaT||0)-dt;if(NET.kaT<=0){NET.kaT=1.5;try{NET.tr.send(null,{t:'in',b:0,a:[0,0,0,0],ts:G?G.time:0})}catch(e){}}}else NET.kaT=0;return}
  if(NET.role==='host'){if(!NET.nk)return;for(const id in NET.peers)if(now-NET.peers[id].seen>9000)netDrop(id);if(!Object.keys(NET.peers).length)return;NET.snapT-=dt;if(NET.snapT>0)return;if(NET.tr.busy&&NET.tr.busy()>40000&&(NET.skipN=(NET.skipN||0)+1)<8){NET.snapT=1/24;return}NET.skipN=0;NET.snapT=1/12;
   if(G&&(mode==='play'||mode==='perk'||mode==='pause'||mode==='win'||mode==='over'||mode==='cook'||mode==='tree'||mode==='slots'||mode==='shop'||mode==='forge'||mode==='feed'||mode==='buddies'||mode==='story'||mode==='net'||mode==='lobby')){try{const S=netSnap();NET.tr.send(null,S)}catch(e){console.error(e)}}else{NET.tr.send(null,{t:'m',m:mode})}}}
 /* ---- guest ---- */
@@ -7063,17 +7065,28 @@ function netLeave(){const was=NET.role;if(was==='guest'&&G&&G.players){const me=
 function netStop(){if(NET.tr){try{if(NET.role==='guest')NET.tr.send(null,{t:'bye'})}catch(e){}NET.tr.close()}if(NET.role==='host'&&G){G.players=G.players.filter(p=>!p.net);G.players.forEach((q,i)=>q.slot=i)}NET.tr=null;NET.role=null;NET.peers={};NET.nk=0}
 /* ---- screens ---- */
 function openNet(){NET.ui=NET.role==='host'?'host':NET.role==='guest'?'joined':'menu';NET.back=mode;mode='net';NET.typed=NET.typed||''}
-function updateNet(dt){NET.t=(NET.t||0)+dt;
- const B=kpress.has('Escape')||PADS.some(P=>P.pr[1]);if(B){if(NET.ui==='join'&&NET.typed){NET.typed=''}else mode=G?'play':'title';return}
+const netStick={};
+function netPadDir(){let dx=0,dy=0,a=false;for(const P of PADS){const x=P.axes[0]||0,y=P.axes[1]||0,k='n'+P.index,was=netStick[k]||'',now=Math.abs(y)>.6&&Math.abs(y)>=Math.abs(x)?(y<0?'U':'D'):Math.abs(x)>.6?(x<0?'L':'R'):'';netStick[k]=now;if(P.pr[14]||(now==='L'&&was!=='L'))dx=-1;if(P.pr[15]||(now==='R'&&was!=='R'))dx=1;if(P.pr[12]||(now==='U'&&was!=='U'))dy=-1;if(P.pr[13]||(now==='D'&&was!=='D'))dy=1;if(P.pr[0])a=true}return{dx,dy,a}}
+function netPadJoin(){const tp=NET.typed||'';if(tp.length===4)netJoin(tp);else NET.msg='The code has 4 letters'}
+function updateNet(dt){NET.t=(NET.t||0)+dt;const D=netPadDir();
+ // controllers: B erases a letter on the join screen, otherwise backs out
+ if(PADS.some(P=>P.pr[1])){if(NET.ui==='join'){if(NET.typed)NET.typed=NET.typed.slice(0,-1);else{NET.ui='menu';NET.msg=''}}else mode=G?'play':'title';return}
+ const B=kpress.has('Escape');if(B){if(NET.ui==='join'&&NET.typed){NET.typed=''}else mode=G?'play':'title';return}
+ if(NET.ui==='join'&&PADS.length){let ci=NET.ci|0;if(D.dx||D.dy){if(ci<24){const r=Math.floor(ci/8),cl=ci%8;if(D.dx)ci=r*8+(cl+D.dx+8)%8;else if(D.dy<0)ci=r>0?ci-8:ci;else ci=r<2?ci+8:(cl<4?24:25)}else if(ci===24){if(D.dx>0)ci=25;else if(D.dy<0)ci=16}else{if(D.dx<0)ci=24;else if(D.dy<0)ci=23}NET.ci=ci;sfx(700,.02,'triangle',.015)}
+  if(D.a){if(ci<24){if(NET.typed.length<4){NET.typed+=NETCH[ci];sfx(900,.03,'triangle',.02);if(NET.typed.length===4)NET.ci=25}}else if(ci===24)NET.typed=NET.typed.slice(0,-1);else netPadJoin()}
+  if(PADS.some(P=>P.pr[9]))netPadJoin();
+  for(const P of PADS){if(P.pr[4]||P.pr[5]){const i=ELS.indexOf(NET.el);NET.el=ELS[(i+(P.pr[5]?1:-1)+ELS.length)%ELS.length]}}}
  if(NET.ui==='join'){for(const c of kpress){if(/^Key[A-Z]$/.test(c)){const ch=c[3];if(NETCH.includes(ch)&&NET.typed.length<4){NET.typed+=ch;sfx(900,.03,'triangle',.02)}}else if(c==='Backspace')NET.typed=NET.typed.slice(0,-1);else if((c==='Enter'||c==='NumpadEnter')&&NET.typed.length===4)netJoin(NET.typed)}
-  for(const P of PADS){if(P.pr[14]||P.pr[15]){const i=ELS.indexOf(NET.el);NET.el=ELS[(i+(P.pr[15]?1:-1)+ELS.length)%ELS.length]}}}
- else if(NET.ui==='menu'){if(kpress.has('KeyH')||PADS.some(P=>P.pr[0]))netHost()}
- else if(NET.ui==='host'){if(kpress.has('Enter')||PADS.some(P=>P.pr[0]))mode='play'}}
+}
+ else if(NET.ui==='menu'){if(D.dy){NET.sel=((NET.sel|0)+D.dy+3)%3;sfx(700,.02,'triangle',.015)}if(kpress.has('KeyH'))netHost();else if(D.a){const s=NET.sel|0;if(s===0)netHost();else if(s===1){NET.ui='join';NET.msg='';NET.ci=0;NET.el=(camPl()[0]||{}).el||NET.el}else mode=G?'play':'title'}}
+ else if(NET.ui==='host'){if(kpress.has('Enter')||D.a)mode='play'}
+ else if(NET.ui==='joined'){if(D.a)mode=G?'play':'title'}}
 function drawNet(){const u=uiS(),c=ctx,t=performance.now()/1000;c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='rgba(16,9,22,.82)';c.fillRect(0,0,SW,SH);UI.push({x:0,y:0,w:SW,h:SH,fn:()=>{}});
  const W=Math.min(560*u,SW-24),H=Math.min(470*u,SH-SAFE.t-SAFE.b-16),x0=(SW-W)/2,y0=SAFE.t+(SH-SAFE.t-SAFE.b-H)/2;rr(c,x0,y0,W,H,18*u);c.fillStyle='#1f1430';c.fill();c.strokeStyle='#7a5ab8';c.lineWidth=3*u;c.stroke();
  txt('Play online',SW/2,y0+28*u,22*u,'#ffd84a','center',800);const bw=Math.min(240*u,W-40*u),bh=48*u,bx=SW/2-bw/2,back=()=>{mode=G?'play':'title'};
  if(NET.msg)fitTxt(NET.msg,SW/2,y0+H-20*u,11.5*u,W-30*u,'#e9dcff','center',700);
- if(NET.ui==='menu'){fitTxt('Up to 6 knights: friends far away join on their phones with a 4-letter code.',SW/2,y0+62*u,12*u,W-40*u,'#e9dcff','center',600);
+ const padRing=(x,y,w,h)=>{if(!PADS.length)return;c.save();c.strokeStyle='#ffd84a';c.lineWidth=3*u;c.globalAlpha=.7+.3*Math.sin(t*6);rr(c,x-4*u,y-4*u,w+8*u,h+8*u,12*u);c.stroke();c.restore()};
+ if(NET.ui==='menu'){padRing(bx,y0+(92+64*(NET.sel|0))*u,bw,bh);fitTxt('Up to 6 knights: friends far away join on their phones with a 4-letter code.',SW/2,y0+62*u,12*u,W-40*u,'#e9dcff','center',600);
   button(bx,y0+92*u,bw,bh,'Host a game',netHost,'#ffd84a');button(bx,y0+156*u,bw,bh,'Join a game',()=>{NET.ui='join';NET.msg='';NET.el=(camPl()[0]||{}).el||NET.el},'#9ef2c8');button(bx,y0+220*u,bw,bh,'Back',back,'#c9c2d2');
   fitTxt('Your own knight comes with you, with its levels and upgrades.',SW/2,y0+292*u,11*u,W-40*u,'rgba(233,220,255,.7)','center',600);return}
  if(NET.ui==='host'){txt('Room code',SW/2,y0+62*u,13*u,'#e9dcff','center',700);const cd=NET.code;for(let i=0;i<4;i++){const cx=SW/2+(i-1.5)*56*u;rr(c,cx-24*u,y0+76*u,48*u,58*u,10*u);c.fillStyle='#fff8e6';c.fill();txt(cd[i]||'',cx,y0+106*u,32*u,'#3a2214','center',900,false)}
@@ -7084,11 +7097,11 @@ function drawNet(){const u=uiS(),c=ctx,t=performance.now()/1000;c.setTransform(D
  if(NET.ui==='joining'){txt('Joining '+NET.code+'…',SW/2,y0+100*u,16*u,'#e9dcff','center',800);button(bx,y0+150*u,bw,bh,'Cancel',()=>{netStop();NET.ui='join'},'#c9c2d2');return}
  // join screen: code boxes, letter grid, knight pick
  txt('Type the host\'s code',SW/2,y0+56*u,12.5*u,'#e9dcff','center',700);for(let i=0;i<4;i++){const cx=SW/2+(i-1.5)*50*u;rr(c,cx-21*u,y0+68*u,42*u,50*u,9*u);c.fillStyle=i===NET.typed.length?'#ffe9a8':'#fff8e6';c.fill();txt(NET.typed[i]||'',cx,y0+94*u,28*u,'#3a2214','center',900,false)}
- const cols=8,gw=Math.min(38*u,(W-30*u)/cols-4*u),gx=SW/2-(cols*(gw+4*u))/2;NETCH.split('').forEach((ch,i)=>{const x=gx+(i%cols)*(gw+4*u),y=y0+128*u+Math.floor(i/cols)*(gw*.82+4*u);button(x,y,gw,gw*.82,ch,()=>{if(NET.typed.length<4)NET.typed+=ch},'#e8d2a4')});
- const ky=y0+128*u+3*(gw*.82+4*u)+8*u;button(gx,ky,gw*2+4*u,gw*.82,'⌫',()=>{NET.typed=NET.typed.slice(0,-1)},'#ffb0a0');
+ const cols=8,gw=Math.min(38*u,(W-30*u)/cols-4*u),gx=SW/2-(cols*(gw+4*u))/2;NETCH.split('').forEach((ch,i)=>{const x=gx+(i%cols)*(gw+4*u),y=y0+128*u+Math.floor(i/cols)*(gw*.82+4*u);button(x,y,gw,gw*.82,ch,()=>{if(NET.typed.length<4)NET.typed+=ch},'#e8d2a4');if((NET.ci|0)===i)padRing(x,y,gw,gw*.82)});
+ const ky=y0+128*u+3*(gw*.82+4*u)+8*u;button(gx,ky,gw*2+4*u,gw*.82,'⌫',()=>{NET.typed=NET.typed.slice(0,-1)},'#ffb0a0');if(NET.ci===24)padRing(gx,ky,gw*2+4*u,gw*.82);
  txt('Your knight',SW/2+20*u,ky+gw*.32,11*u,'#e9dcff','center',700);{const W=myWho(),L=whoS().list;fitTxt('as '+whoName(W)+(L.length>1?'  ›':''),SW/2+20*u,ky+gw*.62,11*u,gw*3,'#ffe9a8','center',700);if(L.length>1)UI.push({x:SW/2-30*u,y:ky,w:gw*3,h:gw*.82,fn:()=>{const s=whoS(),i=s.list.findIndex(w=>w.id===W);s.slot[0]=s.list[(i+1)%s.list.length].id;writeSave()}})}
  const py=ky+gw*.82+30*u;ELS.forEach((el,i)=>{const x=SW/2+(i-2)*58*u,sel=el===NET.el,d=KN(el,myWho())||{};if(sel){ell(c,x,py,24*u,24*u);c.fillStyle='rgba(255,216,74,.25)';c.fill()}drawOrby(c,x,py,16*u,el,t+i,{noShadow:1});txt('Lv '+(d.lv||1),x,py+26*u,10*u,sel?'#ffd84a':'#e9dcff','center',700);UI.push({x:x-26*u,y:py-26*u,w:52*u,h:62*u,fn:()=>{NET.el=el}})});
- const jy=py+46*u;button(SW/2-bw-6*u,jy,bw,bh*.9,'Back',()=>{NET.ui='menu';NET.msg=''},'#c9c2d2');button(SW/2+6*u,jy,bw,bh*.9,'Join',()=>{if(NET.typed.length===4)netJoin(NET.typed);else NET.msg='The code has 4 letters'},NET.typed.length===4?'#9ef2c8':'#8a8496')}
+ const jy=py+46*u;button(SW/2-bw-6*u,jy,bw,bh*.9,'Back',()=>{NET.ui='menu';NET.msg=''},'#c9c2d2');button(SW/2+6*u,jy,bw,bh*.9,'Join',()=>{if(NET.typed.length===4)netJoin(NET.typed);else NET.msg='The code has 4 letters'},NET.typed.length===4?'#9ef2c8':'#8a8496');if(NET.ci===25)padRing(SW/2+6*u,jy,bw,bh*.9);if(PADS.length)fitTxt('Controller: D-pad to pick · A types · B erases · LB/RB knight · Start joins',SW/2,jy+bh*.9+14*u,10.5*u,W-30*u,'rgba(233,220,255,.75)','center',600)}
 // HUD: full cards for the knights on this screen, small cards for everyone else; a waiting card on guests
 function netHUD(){if(!NET||!NET.role||!G){drawHUD();return}const all=G.players,full=camPl(),rest=all.filter(p=>!full.includes(p));G.players=full;try{drawHUD()}finally{G.players=all}
  const u=uiS(),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);rest.forEach((p,i)=>{const w=132*u,h=28*u,x=SAFE.l+12,y=SAFE.t+12+(74+14)*u*full.length+i*(h+5*u);rr(c,x,y,w,h,8*u);c.fillStyle='rgba(24,15,32,.75)';c.fill();ell(c,x+12*u,y+h/2,6*u,6*u);c.fillStyle=EL[p.el].main;c.fill();
