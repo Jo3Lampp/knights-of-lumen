@@ -371,7 +371,7 @@ const MOB={
 /* ---------- levels & map ---------- */
 const T=40,RW0=19,RH0=13;let RW=29,RH=19,CW=RW+2,CH=RH+2;
 const LEVELS=[
- {id:'meadow',num:1,look:4,hordeN:14,plan:{gx:6,gy:5,hw:2,size:[25,17],need:3,lairFrom:'glade',extra:[['field','glade','Hidden Glade'],['oak','thorn','Thorn Hollow']],nooks:[['nook0','Secret Nook']],cells:[['start',0,0,'rect'],['field',1,0,'twin',1,0],['oak',2,0,'L',.92,1],['glade',3,0,'oval'],['berry',1,1,'cross',.92],['thorn',2,1,'blob'],['nook0',3,1,'nook',.62]],edges:[['start','field'],['field','oak'],['oak','glade'],['field','berry'],['berry','thorn'],['thorn','nook0'],['nook0','glade']]},terr:{a:{
+ {id:'meadow',num:1,look:4,hordeN:14,plan:{id:'meadow',gx:6,gy:5,hw:2,size:[25,17],need:3,lairFrom:'glade',extra:[['field','glade','Hidden Glade'],['oak','thorn','Thorn Hollow']],nooks:[['nook0','Secret Nook']],cells:[['start',0,0,'rect'],['field',1,0,'twin',1,0],['oak',2,0,'L',.92,1],['glade',3,0,'oval'],['berry',1,1,'cross',.92],['thorn',2,1,'blob'],['nook0',3,1,'nook',.62]],edges:[['start','field'],['field','oak'],['oak','glade'],['field','berry'],['berry','thorn'],['thorn','nook0'],['nook0','glade']]},terr:{a:{
   start:[[0,0,23,5,1,[['s',-6],['s',6]],0,1],[8,0,7,3,2,'s']],
   field:[[0,0,23,6,1,[['s',-6],['s',6]],0,1],[0,0,23,4,2,[['s',-6],['s',6]],0,1]],
   berry:[[12,0,11,15,1,[['w',-3],['w',3]],0,1],[16,0,7,5,2,'s']],
@@ -389,7 +389,7 @@ const LEVELS=[
    {name:'Bramble Trail',path:[[22,33],[28,33],[28,37],[32,37],[32,33],[35,33]],z:[5,4,4,4,4,4],forks:[[[28,37],[28,41]]],amb:[{at:[30,37],mobs:[['batto',3]]}],pots:[[28,40]]},
    {name:'Creekside Steps',path:[[7,38],[7,43],[17,43],[17,48]],z:[5,4,4,4],forks:[[[17,43],[22,43]]],amb:[{at:[12,43],mobs:[['runner',2],['skelly',1]]}],pots:[[21,43]]},
    {name:'Grumpwood Stairs',path:[[12,62],[12,70]],z:[3,1],forks:[],amb:[{at:[12,66],mobs:[['batto',2],['slimo',1]]}],pots:[]}]},
- {id:'hills',num:2,look:5,deep:['#1c2a20','#22301f'],fall:['#a8622a','#8a3a2a','#b88a34','#6a5a3a'],name:'Howling Hills',sub:'Moonlit graveyard hills, rattling bones and a wolf with a shovel',bossName:'Gravedigger Wolfo',clearSub:'The Gravedigger Wolfo is tuckered out',hpMul:1.35,dmgMul:1.2,recLv:5,decal:'hills',mesa:1,mesaPal:['#5e6660','#505852','#6c746e','#444c46'],mesaDeep:['#161c1a','#1a221e'],outdoor:true,platN:2,prop:'rock',bg:'#151c18',cliff:['#a8977a','#857660','#c4b496'],cols:96,rows:56,map:[.21,.4],icon:'hills',
+ {id:'hills',num:2,look:5,plan:{id:'hills',gx:6,gy:5,hw:2,size:[27,17],need:3,lairFrom:'stones',extra:[['ridge','thorn','Thorn Hollow'],['stones','crypt','Old Crypt']],nooks:[['nook0','Hidden Cache']],cells:[['start',0,2,'round'],['windy',1,2,'oval'],['ridge',1,1,'L',.92,2],['stones',1,0,'round'],['thorn',2,2,'cross',.92],['crypt',2,1,'rect',.9],['nook0',2,0,'nook',.62]],edges:[['start','windy'],['windy','ridge'],['ridge','stones'],['windy','thorn'],['thorn','crypt'],['crypt','nook0'],['nook0','stones']]},deep:['#1c2a20','#22301f'],fall:['#a8622a','#8a3a2a','#b88a34','#6a5a3a'],name:'Howling Hills',sub:'Moonlit graveyard hills, rattling bones and a wolf with a shovel',bossName:'Gravedigger Wolfo',clearSub:'The Gravedigger Wolfo is tuckered out',hpMul:1.35,dmgMul:1.2,recLv:5,decal:'hills',mesa:1,mesaPal:['#5e6660','#505852','#6c746e','#444c46'],mesaDeep:['#161c1a','#1a221e'],outdoor:true,platN:2,prop:'rock',bg:'#151c18',cliff:['#a8977a','#857660','#c4b496'],cols:96,rows:56,map:[.21,.4],icon:'hills',
   pal:[{g:'#4a5c3a',a:'#50633f',b:'#384a2d',cap:'#375631',face:'#274224'},{g:'#4d5f3c',a:'#546641',b:'#3a4d2e',cap:'#375631',face:'#274224'},{g:'#47593a',a:'#4d5f3e',b:'#36472b',cap:'#34532f',face:'#253e23'},{g:'#485939',a:'#4f603d',b:'#36482b',cap:'#34532f',face:'#253e23'},{g:'#425236',a:'#48583a',b:'#324229',cap:'#314d2c',face:'#223a20'},{g:'#665b48',a:'#6c624e',b:'#534a3a',cap:'#34532f',face:'#253e23'}],
   rooms:[
    {id:'start',fx:3,fy:40,name:'Hilltop Gate',waves:[],pillars:[[4,3],[16,11]],plat:1},
@@ -654,7 +654,7 @@ stripLevel('crown',{climb:1,wind:[0],lantern:[1]});
   const cells=new Map(),P=[],E=[],key=(c,r)=>c+','+r,put=(room,c,r)=>{cells.set(key(c,r),room);const q={room,c,r};P.push(q);return q},D4=[[1,0],[0,1],[-1,0],[0,-1]];
   put(start,0,0);
   const attach=(room,n,leafOnly)=>{for(let tr=0;tr<60;tr++){const cand=P.filter(q=>!q.room.nook);const par=(!leafOnly&&tr<12&&H1(n*7+tr)<.7)?cand[cand.length-1]:cand[Math.floor(H1(n*13+tr)*cand.length)];const d=D4[Math.floor(H1(n*5+tr*3+1)*4)];const c=par.c+d[0],r=par.r+d[1];if(cells.has(key(c,r)))continue;const q=put(room,c,r);E.push([par,q]);return true}return false};
-  const PL=L.plan;if(PL){const byId={};R0.forEach(r=>byId[r.id]=r);
+  const PL=L.plan&&L.plan.id===L.id?L.plan:null;if(PL){const byId={};R0.forEach(r=>byId[r.id]=r);
    (PL.extra||[]).forEach(([src,id,name])=>{const c=JSON.parse(JSON.stringify(byId[src]));c.id=id;c.name=name;delete c.reward;if(c.waves.length>2)c.waves=c.waves.slice(0,-1);byId[id]=c});
    (PL.nooks||[]).forEach(([id,name])=>{byId[id]={id,name,waves:[],pillars:[],nook:1}});
    P.length=0;cells.clear();const Q={};for(const [id,c,r] of PL.cells)Q[id]=put(byId[id],c,r);for(const [a,b] of PL.edges)E.push([Q[a],Q[b]]);
