@@ -6227,7 +6227,7 @@ const VST={
  10:{name:'Shipwreck Shoals',sky:['#7a86b8','#ffc6b6','#c6e6dc'],seaFill:1,sun:1,storm:1,gulls:1,fog:'#d8e4ec',haze:'#b4d8e6',lay:[{k:'wrecks',col:'#3a84b0',far:'#9ccee0',isle:'#6a7890',base:322,amp:150,f:.03,solid:1}],face:['#c8b898','#8a7a62'],tree:.06,blend:1,mix:1,sea:1,floor:'shoal',props:'shoal',entrance:'ropebridge',stormRamp:1,lvOver:{water:['#4aa8c8','#3490b8','#c8eef6']},fg:{rigging:1,spray:1,rain:1,noBranch:1},look:{amb:'rgba(36,42,72,A)',a:.08,pr:340,tr:220,fog:.012,vig:.22,paint:0}},
  3:{name:'Storybook hills',sky:['#6fc0ec','#d4efff'],fog:'#e8f6ff',lay:[{k:'hills',col:'#a9d98a',base:340,amp:70,f:.05,castle:1},{k:'hills',col:'#7fc45c',base:450,amp:60,f:.1},{k:'hills',col:'#5aa63e',base:560,amp:55,f:.17}],face:['#8a5a34','#5a3a20'],tree:.12,look:null,outline:1}};
 const VLC={};
-function vLayer(v,i){const key=v+'_'+i;if(VLC[key])return VLC[key];const V=VST[v],L=V.lay[i],W=2048,H=900,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.lineJoin='round';
+function vLayer(v,i){const key=v+'_'+i;if(VLC[key])return VLC[key];for(const k in VLC)if(!k.startsWith(v+'_')){try{VLC[k].width=VLC[k].height=0}catch(e){}delete VLC[k]}const V=VST[v],L=V.lay[i],W=2048,H=900,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.lineJoin='round';
  const ridge=x=>L.base+L.amp*(.5*Math.sin(TAU*2*x/W+i*1.3)+.3*Math.sin(TAU*5*x/W+i*2.1)+.2*Math.sin(TAU*11*x/W+i*.7));
  if(L.k==='ridge'||L.k==='hills'){c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=8)c.lineTo(x,L.k==='hills'?L.base+L.amp*(.6*Math.sin(TAU*3*x/W+i)+.4*Math.sin(TAU*5*x/W+i*2)):ridge(x));c.lineTo(W,H);c.closePath();c.fillStyle=L.col;c.fill();
    if(V.outline){c.strokeStyle='#2a1c2e';c.lineWidth=5;c.stroke()}
@@ -7087,12 +7087,12 @@ function vFenceRun(x0,y0,x1,y1,lean,broken){const c=ctx,len=Math.hypot(x1-x0,y1-
  c.strokeStyle='rgba(150,170,210,.35)';c.lineWidth=1;for(const [x,y] of pts){c.beginPath();c.moveTo(x+1,y-2);c.lineTo(x+1+Math.sin(lean)*H,y-H*Math.cos(lean)+2);c.stroke()}}
 function vRock(x,y,h){shadowAt(ctx,x,y+2,14+8*h,.3);ctx.beginPath();ctx.moveTo(x-14-6*h,y);ctx.quadraticCurveTo(x-16,y-14-8*h,x-2,y-18-8*h);ctx.quadraticCurveTo(x+14+4*h,y-16,x+15+5*h,y);ctx.closePath();fillStroke(ctx,h>.5?'#7a7680':'#6a6670',6);ctx.fillStyle='rgba(255,255,255,.14)';ell(ctx,x-5,y-12-5*h,6,3);ctx.fill()}
 function vStump(x,y,h){shadowAt(ctx,x,y+2,15,.3);rr(ctx,x-11,y-12,22,14,4);fillStroke(ctx,'#6b4a2e',6);ell(ctx,x,y-12,11,4.5);fillStroke(ctx,'#b8925e',4);ctx.strokeStyle='rgba(90,60,30,.6)';ctx.lineWidth=1;ell(ctx,x,y-12,6,2.4);ctx.stroke()}
-let ENT=null,VCHUNK=false;const VCC=new Map();
+let ENT=null,VCHUNK=false;const VCC=new Map();function vccFree(){for(const cv of VCC.values()){try{cv.width=cv.height=0}catch(e){}}VCC.clear();if(typeof DARKCV!=='undefined'&&DARKCV){DARKCV.width=DARKCV.height=0}}
 let VLIGHTS=[];
 function vistaEdgesCached(x0,y0,x1,y1,t){VLIGHTS=[];if(VSKIP&2)return;const V=VST[VISTA];if(!V||!V.blend){vistaEdges(x0,y0,x1,y1,t);return}const CHn=16,M=3,key0=LV.id+'|'+VISTA+'|'+(VSIDE||'')+'|';
  for(let cy=Math.floor(y0/CHn);cy<=Math.floor(y1/CHn);cy++)for(let cx=Math.floor(x0/CHn);cx<=Math.floor(x1/CHn);cx++){const k=key0+cx+','+cy;let cv=VCC.get(k);
   if(!cv){cv=document.createElement('canvas');const sz=(CHn+2*M)*T;cv.width=cv.height=sz;const c1=cv.getContext('2d'),c0=ctx;ctx=c1;VCHUNK=true;try{ctx.setTransform(1,0,0,1,-(cx*CHn-M)*T,-(cy*CHn-M)*T);vistaEdges(cx*CHn,cy*CHn,cx*CHn+CHn-1,cy*CHn+CHn-1,0)}finally{VCHUNK=false;ctx=c0}
-   VCC.set(k,cv);if(VCC.size>18){const f=VCC.keys().next().value;VCC.delete(f)}}else{VCC.delete(k);VCC.set(k,cv)}
+   VCC.set(k,cv);if(VCC.size>14){const f=VCC.keys().next().value,fc=VCC.get(f);VCC.delete(f);try{fc.width=fc.height=0}catch(e){}}}else{VCC.delete(k);VCC.set(k,cv)}
   ctx.drawImage(cv,(cx*CHn-M)*T,(cy*CHn-M)*T,cv.width,cv.height)}
  if(V.entrance)try{drawEntrance(t)}catch(e){}}
 function entOf(){if(ENT&&ENT.lv===LV.id)return ENT;const st=R.start;let ty=Math.floor(st.cyp/T),tx=Math.floor(st.cxp/T);if(G&&G.players[0]){ty=Math.floor(G.players[0].y/T);tx=Math.floor(G.players[0].x/T)}while(tx>0&&!vVoid(tx-1,ty)&&tileAt(tx-1,ty)!==3)tx--;let y0=ty,y1=ty;const door=tileAt(tx-1,ty)===3;if(door){while(tileAt(tx-1,y0-1)===3)y0--;while(tileAt(tx-1,y1+1)===3)y1++}if(door&&VST[VISTA]&&VST[VISTA].entrance==='divebell'){let rx=Math.floor((G&&G.players[0]?G.players[0].x:st.cxp)/T);while(rx<COLS-1&&!vVoid(rx+1,ty)&&tileAt(rx+1,ty)!==3)rx++;if(tileAt(rx+1,ty)!==3)return ENT={lv:LV.id,tx:rx,ty,door:false,y0:ty,y1:ty,side:1}}return ENT={lv:LV.id,tx:door?tx-1:tx,ty:door?Math.round((y0+y1)/2):ty,door,y0,y1}}
