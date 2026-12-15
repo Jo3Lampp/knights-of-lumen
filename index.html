@@ -5060,7 +5060,9 @@ function drawMob0(c,e,t){const d=MOB[e.type],R=e.r,col=d.col;let lift=0,sx=1,sy=
    ell(c,0,R*.56,R*.46,R*.3);fillStroke(c,shade(col,14),R*.8);for(const sd of[-1,1]){c.save();c.globalCompositeOperation='lighter';glow(sd*R*.2,R*.52,R*.3,B?'rgb(255,140,60)':'rgb(130,180,255)',.5);c.restore();ell(c,sd*R*.2+(e.lx||0)*R*.03,R*.52,R*.08,R*.09);c.fillStyle=cr;c.fill()}
    c.beginPath();c.moveTo(-R*.1,R*.78);c.lineTo(0,R*1.12);c.lineTo(R*.1,R*.78);c.closePath();fillStroke(c,'#cfd6e4',R*.6);
    if(B){c.save();c.globalCompositeOperation='lighter';glow(0,-R*.2,R*1.2,'rgb(255,120,50)',.25+.1*Math.sin(t*5));c.restore()}break}
-  case 'bear':{for(const sd of[-1,1]){ell(c,sd*R*.62,-R*.74,R*.26,R*.26);fillStroke(c,col,R);ell(c,sd*R*.62,-R*.74,R*.13,R*.13);c.fillStyle='#d8a888';c.fill()}
+  case 'bear':{{const run=Math.hypot(e.vx||0,e.vy||0)>15,ph=t*9,dk=shade(col,-26),leg=(x,o,cl,y0)=>{const up=run?Math.max(0,Math.sin(ph+o))*R*.16:0,sw=run?-Math.cos(ph+o)*R*.08:0;rr(c,x*R-R*.19+sw,y0*R-up,R*.38,R*.5,R*.16);fillStroke(c,cl,R*.85);ell(c,x*R+sw,(y0+.5)*R-up,R*.24,R*.13);fillStroke(c,shade(cl,-12),R*.75);c.fillStyle='#f4e6d0';for(let i=-1;i<=1;i++){ell(c,x*R+sw+i*R*.09,(y0+.55)*R-up,R*.035,R*.03);c.fill()}};
+    leg(-.66,0,dk,.66);leg(.66,Math.PI,dk,.66);leg(-.3,Math.PI,col,.8);leg(.3,0,col,.8)}
+   for(const sd of[-1,1]){ell(c,sd*R*.62,-R*.74,R*.26,R*.26);fillStroke(c,col,R);ell(c,sd*R*.62,-R*.74,R*.13,R*.13);c.fillStyle='#d8a888';c.fill()}
    for(const sd of[-1,1]){ell(c,sd*R*.9,R*.3,R*.26,R*.34);fillStroke(c,shade(col,-14),R);c.fillStyle='#f4e6d0';for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(sd*R*.9+i*R*.12-R*.04,R*.56);c.lineTo(sd*R*.9+i*R*.12,R*.76);c.lineTo(sd*R*.9+i*R*.12+R*.04,R*.56);c.closePath();c.fill()}}
    ell(c,0,R*.1,R*.96,R*.9);fillStroke(c,col,R);ell(c,0,R*.5,R*.6,R*.4);c.fillStyle=shade(col,24);c.fill();
    ell(c,0,R*.08,R*.36,R*.28);fillStroke(c,'#e8c8a0',R*.7);ell(c,0,-R*.02,R*.13,R*.09);c.fillStyle='#231722';c.fill();c.strokeStyle=PLUM;c.lineWidth=R*.05;c.beginPath();c.moveTo(0,R*.07);c.lineTo(0,R*.14);c.moveTo(-R*.14,R*.2);c.quadraticCurveTo(0,R*.3,R*.14,R*.2);c.stroke();
