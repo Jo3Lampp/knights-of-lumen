@@ -9210,16 +9210,19 @@ function buyNode0(p,id){const n=TNI[id];if(!n||p.pts<=0||!tAvail(p,n)||tRank(p,i
 function buy(p,c){const k='vam'[c],id=k+p.up[c];if(TNI[id]&&tAvail(p,TNI[id])&&tRank(p,id)<1)return buyNode(p,id);const s=TN.find(n=>n.k==='s'&&tAvail(p,n)&&tRank(p,n.id)<3);return s?buyNode(p,s.id):false}
 
 function treeAct(id){const p=treeP;if(!p)return;const n=TNI[id];if(treeSelId===id&&treeBub&&(tState(p,n)==='next'||tState(p,n)==='part'))buyNode(p,id);else{treeSelId=id;treeBub=true;sfx(900,.03,'triangle',.02)}}
-function openTree(p){if(!p||mode!=='play')return;treeP=p;treeBub=false;syncUp(p);treeOpenStats=treeStats(p);if(!TNI[treeSelId]||tState(p,TNI[treeSelId])==='locked')treeSelId=(TN.find(n=>tState(p,n)==='next')||TN[0]).id;treeFollow=true;mode='tree';sfx(660,.08,'triangle',.03,1.3)}
-function closeTree(){if(treeP&&treeOpenStats&&G){const d=statDiff(treeOpenStats,treeStats(treeP));if(d.length){toast('▲ '+d.slice(0,3).map(diffStr).join('  ·  ')+(d.length>3?'  ·  +'+(d.length-3)+' more':''));G.toast.dur=5}}treeOpenStats=null;treeFlashId=null;mode='play';treeP=null;sfx(440,.06,'triangle',.025)}
+function openTree(p){if(!p||mode!=='play')return;celTreeId=null;treeP=p;treeBub=false;syncUp(p);treeOpenStats=treeStats(p);if(!TNI[treeSelId]||tState(p,TNI[treeSelId])==='locked')treeSelId=(TN.find(n=>tState(p,n)==='next')||TN[0]).id;treeFollow=true;mode='tree';sfx(660,.08,'triangle',.03,1.3)}
+function closeTree(){celTreeId=null;if(treeP&&treeOpenStats&&G){const d=statDiff(treeOpenStats,treeStats(treeP));if(d.length){toast('▲ '+d.slice(0,3).map(diffStr).join('  ·  ')+(d.length>3?'  ·  +'+(d.length-3)+' more':''));G.toast.dur=5}}treeOpenStats=null;treeFlashId=null;mode='play';treeP=null;sfx(440,.06,'triangle',.025)}
 function treeMove(dx,dy){const p=treeP,c=TNI[treeSelId];let best=null,bs=1e9;for(const n of TN){if(n===c||tHide(p,n))continue;const vx=n.x-c.x,vy=(n.y-c.y)*.9,d=Math.hypot(vx,vy),dot=(vx*dx+vy*dy)/d;if(dot<.45)continue;const sc=d*(1.6-dot)+(tState(p,n)==='locked'?40:0);if(sc<bs){bs=sc;best=n}}if(best){treeSelId=best.id;treeFollow=true;sfx(900,.03,'triangle',.02)}}
 function updateTree(){const p=treeP;if(!p||!G){mode=G?'play':'menu';return}
- let mx=0,my=0,act=false,close=false,cycle=kpress.has('KeyV'),eq1=kpress.has('KeyE'),eq2=kpress.has('KeyQ');const MS=msFree(p)>0,EV=evoFree(p);
+ let mx=0,my=0,act=false,close=false,celCycle=kpress.has('KeyC'),cycle=kpress.has('KeyV'),eq1=kpress.has('KeyE'),eq2=kpress.has('KeyQ');const MS=msFree(p)>0,EV=evoFree(p);
  if(kpress.has('KeyA')||kpress.has('ArrowLeft'))mx=-1;if(kpress.has('KeyD')||kpress.has('ArrowRight'))mx=1;if(kpress.has('KeyW')||kpress.has('ArrowUp'))my=-1;if(kpress.has('KeyS')||kpress.has('ArrowDown'))my=1;
  if(kpress.has('Enter')||kpress.has('Space'))act=true;if(kpress.has('Escape')||kpress.has('Tab')||kpress.has('KeyU'))close=true;if(kpress.has('Equal')||kpress.has('NumpadAdd'))ringIn(1.25);if(kpress.has('Minus')||kpress.has('NumpadSubtract'))ringIn(.8);
  for(const P of PADS){if(p.src!=='pad'+P.index&&p.src!=='kb')continue;const x=P.axes[0]||0,y=P.axes[1]||0,k='p'+P.index,was=treeStick[k]||'';const now=Math.abs(x)>.6?(x<0?'L':'R'):Math.abs(y)>.6?(y<0?'U':'D'):'';treeStick[k]=now;
-  if(P.pr[14]||(now==='L'&&was!=='L'))mx=-1;if(P.pr[15]||(now==='R'&&was!=='R'))mx=1;if(P.pr[12]||(now==='U'&&was!=='U'))my=-1;if(P.pr[13]||(now==='D'&&was!=='D'))my=1;if(P.pr[0])act=true;if(P.pr[1]||P.pr[8]||P.pr[9])close=true;if(P.pr[5])ringIn(1.25);if(P.pr[4])ringIn(.8);if(P.pr[2])cycle=true;if(P.pr[6])eq1=true;if(P.pr[7])eq2=true}
+  if(P.pr[14]||(now==='L'&&was!=='L'))mx=-1;if(P.pr[15]||(now==='R'&&was!=='R'))mx=1;if(P.pr[12]||(now==='U'&&was!=='U'))my=-1;if(P.pr[13]||(now==='D'&&was!=='D'))my=1;if(P.pr[0])act=true;if(P.pr[1]||P.pr[8]||P.pr[9])close=true;if(P.pr[5])ringIn(1.25);if(P.pr[4])ringIn(.8);if(P.pr[2])cycle=true;if(P.pr[3])celCycle=true;if(P.pr[6])eq1=true;if(P.pr[7])eq2=true}
  if(MS){if(mx||my){msSel=mx<0||my<0?0:1;sfx(900,.03,'triangle',.02)}if(act)(EV?evoPick:msPick)(p,msSel);if(close)closeTree();return}
+ if(celTreeId&&!celEquipped(p).includes(celTreeId))celTreeId=null;
+ if(celTreeId){if(close){celTreeId=null;return}if(celCycle)celTreeSwitch(p);if(mx||my)celTreeSel=(celTreeSel+(mx||my)+12)%12;if(act)celBuy(p,celTreeId,celTreeSel);return}
+ if(celCycle&&celEquipped(p).length){celTreeOpen(p);return}
  if(cycle)spEqCycle(p);const eqn=spSlotOf(TNI[treeSelId]);if(treeBub&&eqn&&sp4Has(p,eqn)){if(eq1)spEqSet(p,eqn,0);else if(eq2)spEqSet(p,eqn,1)}
  if(mx||my)treeMove(mx,my);
  if(act){const n=TNI[treeSelId],st=tState(p,n);if(!treeBub){treeBub=true;sfx(900,.04,'triangle',.03)}else if(st==='next'||st==='part')buyNode(p,treeSelId);else sfx(160,.08,'square',.02,.7)}
@@ -9231,7 +9234,7 @@ let STARC=null;function starSky(){if(STARC&&STARC.w===SW&&STARC.h===SH)return ST
  STARC={w:SW,h:SH,cv};return cv}
 function ringIn(dz){const u=uiS(),zf=ringFit();RC.z=clamp(RC.z*dz,zf,1.7*u)}
 let ringFitV=1;const ringFit=()=>ringFitV;
-function drawTree(){const p=treeP;if(!p)return;const u=uiS(),t=performance.now()/1000,E=EL[p.el];ctx.setTransform(DPR,0,0,DPR,0,0);
+function drawTree(){const p=treeP;if(!p)return;if(celTreeId&&celEquipped(p).includes(celTreeId)&&msFree(p)<=0){drawCelConst(p);return}const u=uiS(),t=performance.now()/1000,E=EL[p.el];ctx.setTransform(DPR,0,0,DPR,0,0);
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(starSky(),0,0);ctx.restore();
  const W=Math.min(760*u,SW-SAFE.l-SAFE.r-24),x0=(SW-W)/2,top=SAFE.t+10;
  UI.push({x:0,y:0,w:SW,h:SH,fn:()=>{treeBub=false}});
@@ -9292,6 +9295,8 @@ function drawTree(){const p=treeP;if(!p)return;const u=uiS(),t=performance.now()
  if(spPairCount(p)>0){const pw=Math.min(W,420*u),px=(SW-pw)/2;button(px,top+53*u,pw,29*u,spPairText(p)+(spPairCount(p)>1?'  ↻':''),()=>spEqCycle(p),'#c9b8ff')}
  // zoom buttons
  {const bs=34*u,bx=SW-SAFE.r-bs-10*u,by=viewTop+10*u;[['+',1.25],['−',.8]].forEach(([s2,f],i)=>{const y=by+i*(bs+8*u);ell(ctx,bx+bs/2,y+bs/2,bs/2,bs/2);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.stroke();txt(s2,bx+bs/2,y+bs/2,20*u,'#fff3cf','center',800,false);UI.push({x:bx,y,w:bs,h:bs,fn:()=>{ringIn(f);treeFollow=false}})})}
+ // The relic shortcut stays separate from the knight's star rings.
+ {const ids=celEquipped(p);if(ids.length&&msFree(p)<=0){const x=SAFE.l+10*u,y=viewTop+10*u,bw=Math.min(190*u,SW*.48),bh=35*u;button(x,y,bw,bh,'✦ Celestial gear · '+ids.reduce((n,id)=>n+celPoints(id),0)+' pts',()=>celTreeOpen(p),'#ffe2a0')}}
  // info card
  if(treeBub&&sn&&!tHide(p,sn)){const st=tState(p,sn),info=tInfo(p,sn),rk=tRank(p,sn.id),mxr=tMax(sn),can=!!p.pts&&(st==='next'||st==='part'),DF=(st==='next'||st==='part')?treeDiff(p,sn.id):[],Wd=WEDGE[sn.pl],open=wRingOpen(p,sn.pl,sn.rg);
   let why='';if(st==='locked'){if(!open){const k=wOpenN(p,sn.pl);why=`Opens when ${WEDGE[sn.pl].n} ring ${k+1} has ${RWN[k]} points  ·  ${Math.min(wRingSpent(p,sn.pl,k),RWN[k])}/${RWN[k]} now`}else if(!chainOK(p,sn)){const r=TNI[sn.creq[0]];why='Unlock '+(r?tInfo(p,r).n:'the one before it')+' first'}else if(!capGate(p,sn))why=(sn.t<3?'':p.up[sn.i]<10?'Finish the path ('+p.up[sn.i]+'/10) and ':'')+'Spend '+CAPNEED[sn.t]+' points in '+WEDGE[sn.pl].n+'  ·  '+Math.min(pilPts(p,sn.pl),CAPNEED[sn.t])+'/'+CAPNEED[sn.t]}
@@ -9321,6 +9326,39 @@ function drawTree(){const p=treeP;if(!p)return;const u=uiS(),t=performance.now()
   txt(inputKind==='touch'?'Tap a boon, then tap it again to choose':'Pick with ◀ ▶, confirm with A / Enter',SW/2,my0+mh+2*u,11*u,'rgba(244,236,255,.75)','center',700,false)}}
 
 
+// Relic constellation is a dedicated, responsive chart inside the level-up screen.
+let celTreeId=null,celTreeSel=0;
+function celTreeOpen(p){const ids=celEquipped(p);if(!ids.length||msFree(p)>0)return;celTreeId=ids[0];celTreeSel=0;treeBub=false;sfx(660,.09,'triangle',.04)}
+function celTreeSwitch(p){const ids=celEquipped(p);if(!ids.length){celTreeId=null;return}celTreeId=ids[(ids.indexOf(celTreeId)+1)%ids.length];celTreeSel=0;sfx(880,.07,'triangle',.03)}
+function drawCelConst(p){const id=celTreeId,it=giftItem(id),I=celInfo(id),P=CEL_PATHS[id],u=uiS(),c=ctx,t=performance.now()/1000,ids=celEquipped(p),pts=celPoints(id),L=SAFE.l+12*u,R=SW-SAFE.r-12*u,top=SAFE.t+8*u,B=SH-SAFE.b-8*u,W=R-L,land=W>(B-top)*1.22;
+ c.setTransform(1,0,0,1,0,0);c.drawImage(starSky(),0,0);c.setTransform(DPR,0,0,DPR,0,0);
+ button(L,top,78*u,30*u,'‹ Knight',()=>{celTreeId=null},'#d3c6ee');fitTxt('Celestial constellation',L+86*u,top+15*u,19*u,W-86*u,'#ffedbe','left',800);
+ const ty=top+38*u,tw=Math.min(W,land?440*u:W),tabW=(tw-(ids.length-1)*6*u)/ids.length;
+ ids.forEach((g,j)=>button(L+j*(tabW+6*u),ty,tabW,29*u,giftItem(g).n+' · Lv '+celInfo(g).lv,()=>{celTreeId=g;celTreeSel=0},g===id?'#ffe1a0':'#c8bce7'));
+ const y0=ty+34*u,dh=Math.min(154*u,(B-y0)*.43),chartW=land?W*.55:W,chartH=land?B-y0-8*u:B-y0-dh-10*u,cx=L+chartW/2,cy=y0+chartH/2,rad=Math.max(35,Math.min(chartW*.42,chartH*.40)),nr=Math.min(17*u,rad*.136);
+ const nodes=[];
+ for(let i=0;i<12;i++){const a=-Math.PI/2+(i+.5)*TAU/12;nodes.push({x:cx+Math.cos(a)*rad,y:cy+Math.sin(a)*rad})}
+ c.strokeStyle='rgba(255,232,182,.18)';c.lineWidth=1.5;ell(c,cx,cy,rad,rad);c.stroke();
+ for(let j=0;j<3;j++){const path=P[j],a=-Math.PI/2+(j*4+2)*TAU/12;const x=cx+Math.cos(a)*rad*.66,y=cy+Math.sin(a)*rad*.66;fitTxt(path.n,x,y,Math.min(13*u,rad*.12),rad*.84,path.c,'center',800);
+  for(let k=0;k<4;k++){const i=j*4+k,A=nodes[i];if(k){const prev=nodes[i-1];c.beginPath();c.moveTo(prev.x,prev.y);c.lineTo(A.x,A.y);c.strokeStyle=celOpen(id,i)?path.c:'rgba(255,255,255,.16)';c.lineWidth=celOpen(id,i)?2.5:1.3;c.setLineDash(celOpen(id,i)?[]:[3,4]);c.stroke();c.setLineDash([])}}
+ }
+ const rr0=rad*.35;GL(cx,cy,rr0*1.8,'rgb(255,224,145)',.18);ell(c,cx,cy,rr0,rr0);c.fillStyle='#211a38';c.fill();c.strokeStyle='#ffe4a3';c.lineWidth=2;c.stroke();
+ fitTxt('Lv '+I.lv,cx,cy-rr0*.34,Math.min(16*u,rr0*.46),rr0*1.75,'#fff3d4','center',800);fitTxt(pts+' pts',cx,cy+rr0*.28,Math.min(18*u,rr0*.48),rr0*1.85,'#ffe091','center',800);
+ for(let i=0;i<12;i++){const A=nodes[i],path=P[Math.floor(i/4)],r=celRank(id,i),open=celOpen(id,i),sel=i===celTreeSel;
+  if(r||open&&pts>=celCost(i))GL(A.x,A.y,nr*2.1,path.c,r?.35:.15+.08*Math.sin(t*4+i));
+  ell(c,A.x,A.y,nr,nr);c.fillStyle=r===2?path.c:open?'#33294b':'#171429';c.fill();c.strokeStyle=sel?'#ffffff':open?path.c:'#6a617a';c.lineWidth=sel?3:1.6;c.stroke();
+  star4(c,A.x,A.y-nr*.12,nr*.55,r===2?'#705127':r?path.c:open?'#b9adce':'#4c4660');
+  for(let k=0;k<2;k++){ell(c,A.x+(k-.5)*nr*.46,A.y+nr*.61,Math.max(1.5,nr*.125),Math.max(1.5,nr*.125));c.fillStyle=r>k?(r===2?'#664622':path.c):'#686078';c.fill()}
+  if(sel){ell(c,A.x,A.y,nr+4,nr+4);c.strokeStyle='#fff6d9';c.lineWidth=1;c.stroke()}
+  const hit=Math.max(nr+4,15*u);UI.push({x:A.x-hit,y:A.y-hit,w:hit*2,h:hit*2,fn:()=>{celTreeSel=i;sfx(900,.03,'triangle',.02)}})
+ }
+ const px=land?L+chartW+8*u:L,py=land?y0+(B-y0-dh)/2:B-dh,pw=R-px,ph=dh,sel=celTreeSel,path=P[Math.floor(sel/4)],n=path.nodes[sel%4],r=celRank(id,sel),cost=celCost(sel),open=celOpen(id,sel),can=r<2&&open&&pts>=cost;
+ rr(c,px,py,pw,ph,12*u);c.fillStyle='#241d38';c.fill();c.strokeStyle=path.c;c.lineWidth=1.5;c.stroke();
+ const pad=10*u,fs=Math.min(16*u,ph*.145);fitTxt(n[0]+' · '+r+'/2',px+pad,py+ph*.14,fs,pw-2*pad,'#fff1d2','left',800);fitTxt(path.n+' · '+n[3]+' per rank',px+pad,py+ph*.33,Math.min(13*u,ph*.13),pw-2*pad,path.c,'left',700);
+ const xp=I.lv===MAXLV?'MAX LEVEL':I.progress.toLocaleString()+' / '+I.need.toLocaleString()+' XP';fitTxt(xp+' · '+pts+' equipment points',px+pad,py+ph*.50,Math.min(12*u,ph*.12),pw-2*pad,'#d8cbe8','left',700);c.fillStyle='#4e4364';c.fillRect(px+pad,py+ph*.59,pw-2*pad,3*u);c.fillStyle='#ffe3a5';c.fillRect(px+pad,py+ph*.59,(pw-2*pad)*I.f,3*u);
+ const status=r===2?'Fully lit':!open?'Light both ranks of the previous star':pts<cost?'Need '+(cost-pts)+' more equipment points':'Unlock rank '+(r+1)+' · '+cost+' pts';
+ if(can)button(px+pad,py+ph*.67,pw-2*pad,ph*.25,status,()=>celBuy(p,id,sel),'#ffe29b');else fitTxt(status,px+pw/2,py+ph*.82,Math.min(14*u,ph*.13),pw-2*pad,r===2?'#a9edbc':'#d5c7e3','center',700)
+}
 function overlay(title,sub,lines,buttons){const u=uiS();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='rgba(16,9,22,.72)';ctx.fillRect(0,0,SW,SH);
  const avail=SH-SAFE.t-SAFE.b-24,head=110*u+lines.length*24*u,n=buttons.length,cols=head+n*66*u>avail&&SW>SH?2:1,rows=Math.ceil(n/cols),gap=Math.max(8*u,Math.min(14*u,(avail-head)/rows*.2)),bh=Math.max(34*u,Math.min(52*u,(avail-head)/rows-gap));
  const w=Math.min((cols>1?720:420)*u,SW-32),h=head+rows*(bh+gap),x=(SW-w)/2,y=Math.max(SAFE.t+12,(SH-h)/2);
@@ -9496,7 +9534,29 @@ function bpIcon(c,x,y,s){c.save();c.translate(x,y);rr(c,-s*.8,-s*.6,s*1.6,s*1.2,
 // Living Celestial equipment has its own persistent XP, independent of the knight's XP.
 function celID(id){return id==='loot_w7'||id==='loot_a7'}
 function celInfo(id){const C=cosData(),xp=clamp(Number(C.celXP&&C.celXP[id])||0,0,XPL[MAXLV]);let lo=1,hi=MAXLV;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(XPL[m]<=xp)lo=m;else hi=m-1}const lv=lo,need=lv===MAXLV?0:XPL[lv+1]-XPL[lv],progress=xp-XPL[lv];return{xp,lv,need,progress,f:need?progress/need:1}}
-function celBonuses(it){if(!celID(it.id))return it.b;const f=(celInfo(it.id).lv-1)/(MAXLV-1);return it.id==='loot_w7'?{...it.b,dmg:it.b.dmg+.49*f}:{...it.b,hp:it.b.hp+Math.round(183*f),armor:it.b.armor-.18*f}}
+// Each living relic earns one independent star point per level. Three paths, 210 possible points.
+const CEL_PATHS={
+ loot_w7:[
+ {n:'Force',c:'#ffd27e',nodes:[['Ember Star','dmg',.04,'+4% damage'],['Radiant Edge','dmg',.05,'+5% damage'],['Sunstrike','dmg',.06,'+6% damage'],['Heavenfall','dmg',.095,'+9.5% damage']]},
+ {n:'Finesse',c:'#b2eaff',nodes:[['Swift Spark','rate',-.025,'2.5% shorter attack delay'],['Star Sight','crit',.02,'+2% critical chance'],['Meteor Rhythm','rate',-.025,'2.5% shorter attack delay'],['Lightstep Blade','rate',-.025,'2.5% shorter attack delay']]},
+ {n:'Channeling',c:'#cdb1ff',nodes:[['Quiet Flame','atk',-.025,'2.5% less main attack mana'],['Astral Flow','regen',.05,'+5% mana regeneration'],['Moonweaver','spell',-.04,'4% less spell mana'],['Eternal Current','regen',.075,'+7.5% mana regeneration']]}],
+ loot_a7:[
+ {n:'Vitality',c:'#a6efb3',nodes:[['Life Spark','hp',15,'+15 max health'],['Heart of Dawn','hp',20,'+20 max health'],['Living Nebula','hp',25,'+25 max health'],['Eternal Heart','hp',31.5,'+31.5 max health']]},
+ {n:'Warding',c:'#b2eaff',nodes:[['Starlit Plate','armor',-.015,'1.5% less damage taken'],['Silver Halo','armor',-.02,'2% less damage taken'],['Aegis Star','armor',-.025,'2.5% less damage taken'],['Divine Bastion','armor',-.03,'3% less damage taken']]},
+ {n:'Renewal',c:'#cdb1ff',nodes:[['Soft Dawn','hpr',.5,'+0.5 health regenerated/sec'],['Gossamer Step','speed',.025,'+2.5% movement speed'],['Restoring Star','hpr',.75,'+0.75 health regenerated/sec'],['Astral Grace','dodge',.02,'+2% dodge chance']]}]
+};
+function celCost(i){return i%4===0?5:10}
+function celRank(id,i){const C=cosData();return clamp(Math.floor(Number(C.celStars&&C.celStars[id]&&C.celStars[id][i])||0),0,2)}
+function celSpent(id){let n=0;for(let i=0;i<12;i++)n+=celRank(id,i)*celCost(i);return n}
+function celPoints(id){return Math.max(0,celInfo(id).lv-1-celSpent(id))}
+function celOpen(id,i){return i%4===0||celRank(id,i-1)===2}
+function celEquipped(p){if(!p)return[];const C=cosData(),e=eqOf(p.el);return [e.wand,e.armor].filter(id=>celID(id)&&C.own.includes(id))}
+function celBuy(p,id,i){if(!Number.isInteger(i)||i<0||i>=12||!celEquipped(p).includes(id)||!celOpen(id,i)||celRank(id,i)>=2||celPoints(id)<celCost(i)){sfx(160,.1,'square',.025,.7);return false}
+ const C=cosData(),r=celRank(id,i);C.celStars=C.celStars||{};C.celStars[id]=C.celStars[id]||{};C.celStars[id][i]=r+1;
+ if(netGuest())netSendGear();else if(G)for(const q of G.players)if(!q.net&&celEquipped(q).includes(id))recalc(q);
+ persist();sfx(523,.12,'triangle',.05);setTimeout(()=>sfx(1047,.3,'triangle',.04),100);return true
+}
+function celBonuses(it){if(!celID(it.id))return it.b;const b={...it.b};let i=0;for(const path of CEL_PATHS[it.id])for(const n of path.nodes){const k=n[1],r=celRank(it.id,i++);if(r)b[k]=(b[k]??(['hp','crit','dodge','hpr'].includes(k)?0:1))+n[2]*r}if(b.hp!=null)b.hp=Math.round(b.hp);return b}
 function celDesc(it){const b=celBonuses(it);return it.id==='loot_w7'?'+'+((b.dmg-1)*100).toFixed(1)+'% damage':'+'+b.hp+' health · '+((1-b.armor)*100).toFixed(1)+'% reduction'}
 function celApply(items,guest=false){const C=cosData();let changed=false,leveled=false;for(const id of ['loot_w7','loot_a7']){const v=Number(items[id]);if(!C.own.includes(id)||!Number.isFinite(v)||v<=0)continue;const prev=celInfo(id);if(prev.lv>=MAXLV)continue;C.celXP=C.celXP||{};C.celXP[id]=Math.min(XPL[MAXLV],prev.xp+Math.round(v));changed=true;const I=celInfo(id);if(I.lv>prev.lv){leveled=true;if(G){const it=giftItem(id);const msg=it.n+' · Lv '+I.lv;if(guest)toast(msg);else for(const p of G.players)if(!p.net&&Object.values(eqOf(p.el)).includes(id)){recalc(p);G.parts.push({x:p.x,y:p.y-35,vx:0,vy:-24,life:1.8,max:1.8,col:'#fff2bb',r:0,type:'text',s:msg})}}}}
  if(changed){if(G&&!guest)G.saveDirty=true;if(guest||leveled||!G)persist()}if(guest&&leveled)netSendGear()
@@ -9805,7 +9865,7 @@ function netSendGear(){if(!netGuest()||!NET.tr)return;try{const W=NET.who||'p1',
 function guestHubUse(p){if(!p||p.netId!==NET.myId||!LV.hub)return;const now=performance.now();if(now-(NET.useT||0)<350)return;NET.useT=now;const o=hubNear(p);if(!o)return;const me={el:NET.el,who:NET.who||'p1',x:p.x,y:p.y,R:p.R,r:p.r};
  if(o.k==='door'){try{NET.tr.send(null,{t:'use'})}catch(e){}return}
  NET.shopOpen=1;if(o.k==='camp')openCamp(me);else if(o.k==='shop')openShop(NET.el,'hub');else if(o.k==='ward')openWard(NET.el);else if(o.k==='nook')openBuddies('play',me);else if(o.k==='cook')openCook(me,false);else if(o.k==='pantry')openCook(me,true);else if(o.k==='forge')forgeUse(me);else if(o.k==='feed')openFeed(o.id);else NET.shopOpen=0}
-const KOLV=306;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
+const KOLV=307;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
 function netResync(){const now=performance.now();if(NET.rsT>now-3000)return;NET.rsT=now;try{NET.tr.send(null,{t:'resync'})}catch(e){}}
 function nRes(v){if(v==null||typeof v!=='object')return v;if(v.$!=null)return NET.objs[v.$]||(NET.objs[v.$]={});if(v.$R!=null)return ROOMS[v.$R];if(Array.isArray(v))return v.map(nRes);const o={};for(const k in v)o[k]=nRes(v[k]);return o}
 function netApply(S){if(S.full){NET.objs={};NET.cont={};NET.rates={}}if(!NET.rates)NET.rates={};
@@ -10242,7 +10302,7 @@ function tentStab(p,a){const len=250*(p.swReach||1)*(p.tReach||1)*(p.sizeMul>1?M
  const bh0=30*u;button(x0+6*u,top+7*u,78*u,bh0,shopFrom==='hub'&&G?'‹ Back':'‹ Map',shopBack,'#c58cff');
  const port=SW<SH*.9;fitTxt(shopWard?'Wardrobe':"Mortimer's Outfitters",x0+W/2,top+22*u,clamp(SW/30,16,26),port?W-190*u:W-260*u,'#3a2214','center',800);
  {const gs=String(SAVE.gems||0);ctx.font=`800 ${17*u}px ${FONT}`;const gw=ctx.measureText(gs).width;txt(gs,x0+W-8*u,top+22*u,17*u,'#2a6a8a','right',800,false);gemIcon(x0+W-gw-20*u,top+22*u,8*u)}
- const ly0=top+46*u,lh=SH-SAFE.b-ly0-10*u,eq=C.eq[shopEl]||{},si=shopItems()[shopSel],pv=Object.assign({},eq,{[SHOPKEY[shopTab]]:si.id}),bubble=shopMsgT>0?shopMsg:`${si.n}: ${si.d}${celID(si.id)?(celInfo(si.id).lv===MAXLV?' · MAX LEVEL':' · '+celInfo(si.id).progress.toLocaleString()+'/'+celInfo(si.id).need.toLocaleString()+' XP'):''}`;
+ const ly0=top+46*u,lh=SH-SAFE.b-ly0-10*u,eq=C.eq[shopEl]||{},si=shopItems()[shopSel],pv=Object.assign({},eq,{[SHOPKEY[shopTab]]:si.id}),bubble=shopMsgT>0?shopMsg:`${si.n}: ${si.d}${celID(si.id)?(celInfo(si.id).lv===MAXLV?' · MAX LEVEL':' · '+celInfo(si.id).progress.toLocaleString()+'/'+celInfo(si.id).need.toLocaleString()+' XP · '+celPoints(si.id)+' star pts'):''}`;
  let rx,rw,ry,rh;
  const drawBubble=(bx,by,bw)=>{ctx.font=`600 ${11*u}px ${FONT}`;const bl=wrapLines(bubble,bw-14*u,11*u).slice(0,3),bh=(bl.length*14+12)*u;rr(ctx,bx,by,bw,bh,10*u);ctx.fillStyle='#fff8e6';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.stroke();bl.forEach((l,i)=>txt(l,bx+bw/2,by+(13+i*14)*u,11*u,'#3a2214','center',600,false))};
  const drawMage=(mx,my,mr)=>{drawOrby(ctx,mx,my,mr,shopEl,t,{aim:.4,cos:pv,vx:Math.sin(t*1.3)*160,vy:-160});txt(EL[shopEl].name,mx,my+mr*1.75,14*u,'#3a2214','center',800,false);const ab=30*u;for(const d of[-1,1])button(mx+d*(mr*1.9)-ab/2,my-ab/2,ab,ab,d<0?'‹':'›',()=>shopMage(d),'#c9a25a')};
