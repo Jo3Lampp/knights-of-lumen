@@ -9421,9 +9421,9 @@ const LOOT_GEAR_NAMES=[
  ['Briarwood Blade','Trailwarden Vest'],['Copperfang','Bronzewatch Mail'],['Silverwisp','Argent Sentinel'],['King’s Sunblade','Royal Dawnplate'],['Frostlight Edgebreaker','Pale Star Aegis'],['Prismheart','Diamond Ward'],['Dreamreaver','Mythweaver Armor'],['Heaven’s Edge','Celestial Paragon']
 ];
 const LOOT_WBASE=['root','bone','w_fang','star','w_icicle','crystal','w_scythe','w_moon'];
-for(let i=0;i<8;i++){const v=LOOT_TIERS[i],wn=LOOT_GEAR_NAMES[i][0],an=LOOT_GEAR_NAMES[i][1],wb=Math.round(5+i*3),hp=8+i*7,def=3+i*2;
- WANDS.push({id:'loot_w'+i,n:wn,p:0,rw:1,lt:i,b:{dmg:1+wb/100},d:'+'+wb+'% damage · '+v.n+' exclusive'});
- ARMORS.push({id:'loot_a'+i,n:an,p:0,rw:1,lt:i,b:{hp,armor:1-def/100},d:'+'+hp+' health, '+def+'% damage reduction · '+v.n+' exclusive'});
+for(let i=0;i<8;i++){const v=LOOT_TIERS[i],wn=LOOT_GEAR_NAMES[i][0],an=LOOT_GEAR_NAMES[i][1],wb=i===6?45:Math.round(5+i*3),hp=i===6?125:8+i*7,def=i===6?25:3+i*2; // Mythical arrives at full power; only Celestial can grow.
+ WANDS.push({id:'loot_w'+i,n:wn,p:0,rw:1,lt:i,b:{dmg:1+wb/100},d:'+'+wb+'% damage · '+(i===6?'fixed mythical power':v.n+' exclusive')});
+ ARMORS.push({id:'loot_a'+i,n:an,p:0,rw:1,lt:i,b:{hp,armor:1-def/100},d:'+'+hp+' health, '+def+'% damage reduction · '+(i===6?'fixed mythical power':v.n+' exclusive')});
  ARMV['loot_a'+i]={cloth:v.c,trim:v.trim,arm:shade(v.c,-30),paw:v.trim,foot:shade(v.c,-55)}
 }
 
@@ -9865,7 +9865,7 @@ function netSendGear(){if(!netGuest()||!NET.tr)return;try{const W=NET.who||'p1',
 function guestHubUse(p){if(!p||p.netId!==NET.myId||!LV.hub)return;const now=performance.now();if(now-(NET.useT||0)<350)return;NET.useT=now;const o=hubNear(p);if(!o)return;const me={el:NET.el,who:NET.who||'p1',x:p.x,y:p.y,R:p.R,r:p.r};
  if(o.k==='door'){try{NET.tr.send(null,{t:'use'})}catch(e){}return}
  NET.shopOpen=1;if(o.k==='camp')openCamp(me);else if(o.k==='shop')openShop(NET.el,'hub');else if(o.k==='ward')openWard(NET.el);else if(o.k==='nook')openBuddies('play',me);else if(o.k==='cook')openCook(me,false);else if(o.k==='pantry')openCook(me,true);else if(o.k==='forge')forgeUse(me);else if(o.k==='feed')openFeed(o.id);else NET.shopOpen=0}
-const KOLV=307;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
+const KOLV=308;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
 function netResync(){const now=performance.now();if(NET.rsT>now-3000)return;NET.rsT=now;try{NET.tr.send(null,{t:'resync'})}catch(e){}}
 function nRes(v){if(v==null||typeof v!=='object')return v;if(v.$!=null)return NET.objs[v.$]||(NET.objs[v.$]={});if(v.$R!=null)return ROOMS[v.$R];if(Array.isArray(v))return v.map(nRes);const o={};for(const k in v)o[k]=nRes(v[k]);return o}
 function netApply(S){if(S.full){NET.objs={};NET.cont={};NET.rates={}}if(!NET.rates)NET.rates={};
