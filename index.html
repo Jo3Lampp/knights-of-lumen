@@ -9025,7 +9025,7 @@ function drawTree(){const p=treeP;if(!p)return;const u=uiS(),t=performance.now()
    if(act){const ex=X0+Math.cos(Wd.a)*rb,ey=Y0+Math.sin(Wd.a)*rb,lbl=sp+' / '+need;c.font=`800 ${11*u}px ${FONT}`;const tw=c.measureText(lbl).width+16*u;rr(c,ex-tw/2,ey-10*u,tw,20*u,10*u);c.fillStyle='#241c3e';c.fill();c.strokeStyle=Wd.lt;c.lineWidth=1.5;c.stroke();txt(lbl,ex,ey,11*u,'#fff3df','center',800,false)}}}
  {const rb=(RING.R0+RING.W*RING.N)*z;c.beginPath();c.arc(X0,Y0,rb,0,TAU);c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=2;c.stroke()}
  // constellation lines
- for(const n of TN){if(tHide(p,n))continue;for(const r of n.creq.concat(spDL(n))){const a=TNI[r];if(!a||tHide(p,a))continue;const on=tRank(p,r)>0&&tRank(p,n.id)>0,half=tRank(p,r)>0,col=WEDGE[n.pl].lt;c.beginPath();c.moveTo(SX(a.x),SY(a.y));c.lineTo(SX(n.x),SY(n.y));c.strokeStyle=on?col:half?col+'88':'rgba(255,255,255,.14)';c.lineWidth=(on?3:2)*Math.max(.6,z);c.setLineDash(on?[]:[4,5]);c.stroke();c.setLineDash([])}}
+ for(const n of TN){if(tHide(p,n))continue;for(const r of n.creq){const a=TNI[r];if(!a||tHide(p,a))continue;const on=tRank(p,r)>0&&tRank(p,n.id)>0,half=tRank(p,r)>0,col=WEDGE[n.pl].lt;c.beginPath();c.moveTo(SX(a.x),SY(a.y));c.lineTo(SX(n.x),SY(n.y));c.strokeStyle=on?col:half?col+'88':'rgba(255,255,255,.14)';c.lineWidth=(on?3:2)*Math.max(.6,z);c.setLineDash(on?[]:[4,5]);c.stroke();c.setLineDash([])}}
  // centre
  {const R=(RING.R0-18)*z;GL(X0,Y0,R*1.6,E.glow,.35);c.globalAlpha=1;ell(c,X0,Y0,R,R);c.fillStyle='#1b1636';c.fill();c.strokeStyle=E.main;c.lineWidth=3;c.stroke();if(R>18){drawOrby(c,X0,Y0+R*.18,R*.42,p.el,t,{noShadow:1,noWand:1});txt('Lv '+p.lv,X0,Y0+R*.72,Math.max(9,R*.2),'#fff3cf','center',800,false)}}
  // nodes
