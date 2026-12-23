@@ -5439,7 +5439,7 @@ function updateShots(dt){G.hitT-=dt;G.boomT=(G.boomT||0)-dt;
  for(const s of G.shots)if(s.dead&&s.budBomb&&!s.popped){s.popped=1;splash(s.owner,s.x,s.y,62,s.dmg,'#ff7a2e',{});ring(s.x,s.y,6,62,'#ffb347',.3,5);burst(s.x,s.y,'#ffb347',14,200);G.shake=Math.max(G.shake||0,2);sfx(160,.12,'sawtooth',.03,.5)}
  G.shots=G.shots.filter(s=>!s.dead)}
 function updateEBul(dt){for(const b of G.ebul){if(b.z==null)b.z=zAt(b.x,b.y);b.t+=dt;b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.life<=0){b.dead=true;if(b.patch)mobPatch(b)}else if(shotAt(b.x,b.y)||zAt(b.x,b.y)>b.z+1){b.dead=true;burst(b.x,b.y,(EBCOL[b.kind]||EBCOL.ember)[0],4,80)}
-  else for(const p of G.players){if(p.down||p.inv>0||(p.dashT>0&&!p.slash)||Math.abs(zAt(p.x,p.y)-b.z)>1)continue;if(Math.hypot(p.x-b.x,p.y-b.y)<b.r+p.r*.75){hurt(p,b.x,b.y,BDMG[b.kind]||10);if(b.kind==='pie')jestPieHit(p);if(b.kind==='meadowhex')p.slowT=Math.max(p.slowT||0,.65);if(b.patch){if(b.kind==='web'){p.slowT=Math.max(p.slowT||0,1.8);p.webT=1.8}else{p.slowT=Math.max(p.slowT||0,1.2);p.inkT=2.6}}b.dead=true;break}}}
+  else for(const p of G.players){if(p.down||p.inv>0||(p.dashT>0&&!p.slash)||Math.abs(zAt(p.x,p.y)-b.z)>1)continue;if(Math.hypot(p.x-b.x,p.y-b.y)<b.r+p.r*.75){hurt(p,b.x,b.y,(BDMG[b.kind]||10)*(b.huntPower||1));if(b.kind==='pie')jestPieHit(p);if(b.kind==='meadowhex')p.slowT=Math.max(p.slowT||0,.65);if(b.patch){if(b.kind==='web'){p.slowT=Math.max(p.slowT||0,1.8);p.webT=1.8}else{p.slowT=Math.max(p.slowT||0,1.2);p.inkT=2.6}}b.dead=true;break}}}
  G.ebul=G.ebul.filter(b=>!b.dead)}
 function breakPot(k){if(!LV.hub&&Math.random()<.38)dropOre(k.x,k.y);const lucky=G.players.some(q=>q.perks&&q.perks.lucky);burst(k.x,k.y,'#b07a4c',16,220);burst(k.x,k.y,'#d9a06a',8,160);ring(k.x,k.y,6,40,'#f7e6c8',.3,3);boom(.18,.06,1400);sfx(520,.08,'square',.03,.5);
  const g=6*(lucky?2:1);for(let i=0;i<g;i++)dropGem(k.x,k.y);if(Math.random()<(lucky?.6:.3))G.picks.push({kind:'heart',x:k.x+rnd(-12,12),y:k.y+8,t:0});
@@ -11235,28 +11235,46 @@ MOB.bogmire={name:'Mireback',r:31,hp:100,speed:112,col:'#527c64'};
 XPV.boghopper=16;XPV.bogspitter=23;XPV.bogmire=32;CDMG.boghopper=13;CDMG.bogspitter=13;CDMG.bogmire=18;
 function bogCreature(t){return t==='toad'||t==='boghopper'||t==='bogspitter'||t==='bogmire'}
 function bogInit(e){e.bog=1;e.bPhase=0;e.bSeq=0;e.hwDir=0;e.hwHit=0;e.bSide=Math.random()<.5?-1:1;e.noAdds=e.type==='toad';if(e.noAdds){e.r=65;e.sp=135;e.hp*=.64;e.maxHp=e.hp}bogState(e,'bogStalk',e.noAdds?1.05:rnd(.28,.7))}
-function bogState(e,s,d){e.st=s;e.stT=d;e.bDur=d;e.hwHit=0;e.vx=e.vy=0}
+/* v321 · Boss-only pressure curve; normal bog and woodland swarms keep their original timing. */
+function huntRage(e){return e.type==='toad'||e.type==='hoot'?wolfoRage(e):0}
+function huntPower(e){return 1+.40*huntRage(e)}
+function huntPace(e){return 1+.35*huntRage(e)}
+function huntDuration(e,st,d){if(e.type!=='toad'&&e.type!=='hoot')return d;
+ const rage=huntRage(e);
+ if(st.endsWith('Tell'))return Math.max(.23,d*(.83-.20*rage));
+ if(st.endsWith('Recover'))return Math.max(e.bCombo>0?.20:.36,d*(e.bCombo>0?.52-.15*rage:.80-.20*rage));
+ if(st.endsWith('Call'))return d*(.82-.15*rage);
+ if(st==='bogStalk'||st==='hootGlide')return d*(.55-.22*rage);
+ if(st==='bogLeap'||st==='hootSwoop'||st==='hootDive')return d*(.94-.18*rage);
+ return d
+}
+function huntShot(e,a,speed,kind){ebullet(e.x,e.y,a,speed*huntPace(e),kind);G.ebul[G.ebul.length-1].huntPower=huntPower(e)}
+function bogState(e,s,d){d=huntDuration(e,s,d);e.st=s;e.stT=d;e.bDur=d;e.hwHit=0;e.vx=e.vy=0}
 function bogLanding(e,x,y){const r=e.room||G.activeRoom,bounds=r||{fx:0,fy:0,rw:COLS,rh:ROWS};const tx=Math.floor(x/T),ty=Math.floor(y/T),pad=e.r>40?2:1;let best=null,score=Infinity;
  for(let j=Math.max(bounds.fy+pad,ty-8);j<=Math.min(bounds.fy+bounds.rh-pad-1,ty+8);j++)for(let i=Math.max(bounds.fx+pad,tx-8);i<=Math.min(bounds.fx+bounds.rw-pad-1,tx+8);i++){let ok=true;for(let dy=-pad;dy<=pad&&ok;dy++)for(let dx=-pad;dx<=pad;dx++)if(tileAt(i+dx,j+dy)!==1){ok=false;break}if(!ok)continue;const px=(i+.5)*T,py=(j+.5)*T,d=Math.hypot(px-x,py-y);if(!r&&(!walkLos(e.x,e.y,px,py)||Math.hypot(px-e.x,py-e.y)>310))continue;if(d<score){best={x:px,y:py};score=d}}
  return best||{x:e.x,y:e.y}}
 function bogLeap(e,p){const b=e.type==='toad',q=bogLanding(e,p.x+(p.vx||0)*(b?.40:.27),p.y+(p.vy||0)*(b?.40:.27));e.bx0=e.x;e.by0=e.y;e.bx1=q.x;e.by1=q.y;bogState(e,'bogLeap',b?.56:.34);sfx(160,.16,'triangle',.03,1.7)}
-function bogSplash(e,r,dmg){hillHit(e,r,Math.PI,dmg);burst(e.x,e.y,'#b0e4d1',24,230);ring(e.x,e.y,10,r,'#a9e5d3',.35,5);G.shake=Math.max(G.shake,5)}
-function bogWave(e,max=460){G.shock=G.shock||[];G.shock.push({x:e.x,y:e.y,r:e.r*.65,v:350,max,hit:new Set(),dmg:19});sfx(95,.4,'sine',.06,.65)}
+function bogSplash(e,r,dmg){hillHit(e,r,Math.PI,dmg*huntPower(e));burst(e.x,e.y,'#b0e4d1',24,230);ring(e.x,e.y,10,r,'#a9e5d3',.35,5);G.shake=Math.max(G.shake,5)}
+function bogWave(e,max=460){G.shock=G.shock||[];G.shock.push({x:e.x,y:e.y,r:e.r*.65,v:350*huntPace(e),max,hit:new Set(),dmg:19*huntPower(e)});sfx(95,.4,'sine',.06,.65)}
 function bogTick(e,dt){if(e.dead)return;e.t+=dt;e.flash=Math.max(0,e.flash-dt);if(e.spawnT>0){e.spawnT=Math.max(0,e.spawnT-dt);return}if(!e.bog)bogInit(e);
  if(e.markT>0)e.markT-=dt;if(e.stagT>0)e.stagT-=dt;e.slowT=Math.max(0,e.slowT-dt);if(e.burnT>0){e.burnT-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.4;damage(e,3,0,0);if(e.dead)return}}
  if(e.stunT>0||e.frozenT>0){e.stunT=Math.max(0,e.stunT-dt);e.frozenT=Math.max(0,e.frozenT-dt);if(e.st!=='bogLeap')return}
  const p=nearestPlayerAny(e.x,e.y);if(!p)return;const b=e.type==='toad',sp=e.type==='bogspitter',tank=e.type==='bogmire',d=Math.hypot(p.x-e.x,p.y-e.y),a=hillAim(e,p,0),seen=walkLos(e.x,e.y,p.x,p.y),rage=e.bPhase===2,slow=e.slowT>0?.65:1,st=e.st;e.stT-=dt;e.kx=e.ky=0;
  if(st==='bogRecover'){if(e.stT<=0)bogState(e,'bogStalk',b?.35:.25);return}
- if(b&&st==='bogStalk'&&e.bPhase<2&&e.hp/e.maxHp<(e.bPhase===0?.64:.29)){e.bPhase++;bogState(e,'bogCall',.65);toast(e.bPhase===1?'The nursery awakens!':'Old Croaker is furious!');return}
+ if(b&&st==='bogStalk'&&e.bPhase<2&&e.hp/e.maxHp<(e.bPhase===0?.64:.29)){e.bPhase++;e.bCombo=0;bogState(e,'bogCall',.65);toast(e.bPhase===1?'The nursery awakens!':'Old Croaker is furious!');return}
  if(st==='bogCall'){if(e.stT<=0){bogWave(e,510);const r=e.room||G.activeRoom;if(r){const placed=[];for(let i=0;i<Math.min(4,2+G.players.length);i++){const q=meadowPackSpot(r,placed,p,i%2?1:-1);placed.push(q);spawnEnemy(i%2?'bogspitter':'boghopper',q.x,q.y,.35,r).bogAdd=1}}bogState(e,'bogRecover',.9)}return}
  if(st==='bogStalk'){e.hwDir=a;e.dir=a;e.lx=Math.cos(a);e.ly=Math.sin(a);let ang=a;if(!seen){const f=flowDir(e);if(f&&(f[0]||f[1]))ang=Math.atan2(f[1],f[0])}else if(sp&&d<190)ang=a+Math.PI*.8*e.bSide;else if(!b&&d>60)ang=hillAim(e,p,.20)+e.bSide*(tank?.15:.5);
-  if(d>(sp?200:55)||sp&&d<140){if(hillMove(e,ang,e.sp*slow*(rage?1.25:1),dt)){if(hillMove(e,ang+e.bSide*1.45,e.sp*.8*slow,dt))e.bSide*=-1}}
-  if(e.stT>0)return;if(b){let move=['bogLeapTell','bogTongueTell','bogSpitTell','bogLeapTell','bogWaveTell','bogTongueTell'][e.bSeq++%6];if(d>300&&move==='bogTongueTell')move='bogLeapTell';if(d>430)move='bogLeapTell';e.hwDir=hillAim(e,p,.22);bogState(e,move,rage?.35:move==='bogWaveTell'?.76:.5)}
+  if(d>(sp?200:55)||sp&&d<140){if(hillMove(e,ang,e.sp*slow*huntPace(e),dt)){if(hillMove(e,ang+e.bSide*1.45,e.sp*.8*slow,dt))e.bSide*=-1}}
+  if(e.stT>0)return;if(b){let move;
+   if(e.bCombo>0){e.bCombo--;move=e.bLast==='bogLeapTell'?(d<240?'bogTongueTell':'bogSpitTell'):e.bLast==='bogTongueTell'?'bogWaveTell':'bogLeapTell'}
+   else{move=['bogLeapTell','bogTongueTell','bogSpitTell','bogLeapTell','bogWaveTell','bogTongueTell'][e.bSeq++%6];e.bCombo=e.bPhase||0}
+   if(d>300&&move==='bogTongueTell')move='bogLeapTell';if(d>430&&move!=='bogSpitTell')move='bogLeapTell';if(!seen&&move==='bogTongueTell')move='bogLeapTell';
+   e.bLast=move;e.hwDir=hillAim(e,p,.22);bogState(e,move,move==='bogWaveTell'?.63:move==='bogTongueTell'?.43:.46)}
   else if(sp&&seen&&d<340){e.hwDir=hillAim(e,p,.2);bogState(e,'bogSpitTell',.34)}else if(tank&&d<120&&seen){e.hwDir=a;bogState(e,'bogWaveTell',.40)}else if(d<300){bogState(e,'bogLeapTell',.22)}return}
  if(st==='bogLeapTell'){if(e.stT<=0)bogLeap(e,p);return}
  if(st==='bogLeap'){const k=clamp(1-e.stT/e.bDur,0,1);e.x=lerp(e.bx0,e.bx1,k);e.y=lerp(e.by0,e.by1,k);if(e.stT<=0){bogSplash(e,b?120:tank?82:56,b?26:tank?18:13);bogState(e,'bogRecover',b?(rage?.56:1.10):.48)}return}
- if(st==='bogSpitTell'){if(e.stT>.10)e.hwDir=hillAim(e,p,.22);if(e.stT<=0){const n=b?(rage?7:5):3;for(let i=0;i<n;i++)ebullet(e.x,e.y,e.hwDir+(i-(n-1)/2)*.17,b?420:340,b?'boss':'spore');bogState(e,'bogRecover',b?.72:.72);sfx(250,.13,'triangle',.04,.7)}return}
- if(st==='bogTongueTell'){if(e.stT>.15)e.hwDir=hillAim(e,p,.12);if(e.stT<=0){bogState(e,'bogTongue',.25);hillHit(e,290,.20,24);for(const q of G.players){if(q.down||q.jz>20||q.dashT>0||Math.hypot(q.x-e.x,q.y-e.y)>290||Math.abs(angDiff(Math.atan2(q.y-e.y,q.x-e.x),e.hwDir))>.20||!los(e.x,e.y,q.x,q.y))continue;const dd=Math.hypot(q.x-e.x,q.y-e.y)||1;q.vx+=(e.x-q.x)/dd*510;q.vy+=(e.y-q.y)/dd*510}sfx(220,.17,'triangle',.05,1.8)}return}
+ if(st==='bogSpitTell'){if(e.stT>.10)e.hwDir=hillAim(e,p,.22);if(e.stT<=0){const n=b?(rage?7:5):3;for(let i=0;i<n;i++){const ang=e.hwDir+(i-(n-1)/2)*.17;if(b)huntShot(e,ang,420,'boss');else ebullet(e.x,e.y,ang,340,'spore')}bogState(e,'bogRecover',b?.72:.72);sfx(250,.13,'triangle',.04,.7)}return}
+ if(st==='bogTongueTell'){if(e.stT>.15)e.hwDir=hillAim(e,p,.12);if(e.stT<=0){bogState(e,'bogTongue',.25);hillHit(e,290,.20,24*huntPower(e));for(const q of G.players){if(q.down||q.jz>20||q.dashT>0||Math.hypot(q.x-e.x,q.y-e.y)>290||Math.abs(angDiff(Math.atan2(q.y-e.y,q.x-e.x),e.hwDir))>.20||!los(e.x,e.y,q.x,q.y))continue;const dd=Math.hypot(q.x-e.x,q.y-e.y)||1;q.vx+=(e.x-q.x)/dd*510;q.vy+=(e.y-q.y)/dd*510}sfx(220,.17,'triangle',.05,1.8)}return}
  if(st==='bogTongue'){if(e.stT<=0)bogState(e,'bogRecover',1.10);return}
  if(st==='bogWaveTell'){if(e.stT<=0){if(b){bogWave(e,rage?550:460);if(rage)bogSplash(e,100,20)}else bogSplash(e,108,18);bogState(e,'bogRecover',b?1.05:.8)}return}
  bogState(e,'bogStalk',.3)
@@ -11443,35 +11461,38 @@ MOB.hootveil={name:'Veilmoth',r:28,hp:65,speed:150,col:'#7f719a'};
 MOB.hootwarden={name:'Stonebeak',r:34,hp:114,speed:126,col:'#8c9095'};
 XPV.hootrazor=18;XPV.hootveil=25;XPV.hootwarden=36;CDMG.hootrazor=14;CDMG.hootveil=13;CDMG.hootwarden=20;
 function hootCreature(t){return t==='hoot'||t==='hootrazor'||t==='hootveil'||t==='hootwarden'}
-function hootState(e,s,d){e.st=s;e.stT=d;e.bDur=d;e.hwHit=0;e.vx=e.vy=0}
+function hootState(e,s,d){d=huntDuration(e,s,d);e.st=s;e.stT=d;e.bDur=d;e.hwHit=0;e.vx=e.vy=0}
 function hootInit(e){e.huntHoot=1;e.bPhase=0;e.bSeq=0;e.hwDir=0;e.hwHit=0;e.bSide=Math.random()<.5?-1:1;e.noAdds=e.type==='hoot';if(e.noAdds){e.r=67;e.sp=170;e.hp*=.70;e.maxHp=e.hp}hootState(e,'hootGlide',e.noAdds?.95:rnd(.3,.8))}
 function hootFlight(e,p,diving){const lead=e.type==='hoot'?.38:.24,a=hillAim(e,p,lead),far=diving?10:65;let q=bogLanding(e,p.x+(p.vx||0)*lead+Math.cos(a)*far,p.y+(p.vy||0)*lead+Math.sin(a)*far);
  e.bx0=e.x;e.by0=e.y;e.bx1=q.x;e.by1=q.y;e.hwDir=Math.atan2(q.y-e.y,q.x-e.x);hootState(e,diving?'hootDive':'hootSwoop',diving?.59:e.type==='hoot'?.44:.32);sfx(150,.2,'triangle',.04,1.9)}
-function hootImpact(e,r,dmg){hillHit(e,r,Math.PI,dmg);burst(e.x,e.y,'#d8cfed',24,260);ring(e.x,e.y,12,r,'#d4c9ed',.32,4);G.shake=Math.max(G.shake,6)}
+function hootImpact(e,r,dmg){hillHit(e,r,Math.PI,dmg*huntPower(e));burst(e.x,e.y,'#d8cfed',24,260);ring(e.x,e.y,12,r,'#d4c9ed',.32,4);G.shake=Math.max(G.shake,6)}
 function hootTick(e,dt){if(e.dead)return;e.t+=dt;e.flash=Math.max(0,e.flash-dt);if(e.spawnT>0){e.spawnT=Math.max(0,e.spawnT-dt);return}if(!e.huntHoot)hootInit(e);
  if(e.markT>0)e.markT-=dt;if(e.stagT>0)e.stagT-=dt;e.slowT=Math.max(0,e.slowT-dt);if(e.burnT>0){e.burnT-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick=.4;damage(e,3,0,0);if(e.dead)return}}
  const b=e.type==='hoot',m=e.type==='hootveil',w=e.type==='hootwarden';
  if(e.stunT>0||e.frozenT>0){e.stunT=Math.max(0,e.stunT-dt);e.frozenT=Math.max(0,e.frozenT-dt);if(e.st!=='hootSwoop'&&e.st!=='hootDive')return}
  const p=nearestPlayerAny(e.x,e.y);if(!p)return;const d=Math.hypot(p.x-e.x,p.y-e.y),a=hillAim(e,p,0),seen=walkLos(e.x,e.y,p.x,p.y),rage=e.bPhase===2,slow=e.slowT>0?.65:1,st=e.st;e.stT-=dt;e.kx=e.ky=0;
  if(st==='hootRecover'){if(e.stT<=0){e.bSide*=-1;hootState(e,'hootGlide',b?.38:.34)}return}
- if(b&&st==='hootGlide'&&e.bPhase<2&&e.hp/e.maxHp<(e.bPhase===0?.66:.30)){e.bPhase++;hootState(e,'hootCall',.65);toast(e.bPhase===1?'The inkbound flock descends!':'Grand Hoot sheds its shattered feathers!');return}
+ if(b&&st==='hootGlide'&&e.bPhase<2&&e.hp/e.maxHp<(e.bPhase===0?.66:.30)){e.bPhase++;e.bCombo=0;hootState(e,'hootCall',.65);toast(e.bPhase===1?'The inkbound flock descends!':'Grand Hoot sheds its shattered feathers!');return}
  if(st==='hootCall'){if(e.stT<=0){const r=e.room||G.activeRoom;if(r){const placed=[];for(let i=0;i<Math.min(5,3+G.players.length);i++){const q=meadowPackSpot(r,placed,p,i%2?1:-1);placed.push(q);spawnEnemy(i%3===0?'hootveil':'hootrazor',q.x,q.y,.35,r).hootAdd=1}}hootImpact(e,136,18);hootState(e,'hootRecover',.9)}return}
  if(st==='hootGlide'||st==='hootRetreat'){e.hwDir=e.dir=a;e.lx=Math.cos(a);e.ly=Math.sin(a);let ang=a;
   if(!seen){const f=flowDir(e);if(f&&(f[0]||f[1]))ang=Math.atan2(f[1],f[0])}
   else if(st==='hootRetreat'||m&&d<185)ang=a+Math.PI*.85*e.bSide;
   else if(!w)ang=hillAim(e,p,.23)+e.bSide*(b?.65:.42);
-  if(d>(m?200:w?65:90)||m&&d<185||st==='hootRetreat'){if(hillMove(e,ang,e.sp*slow*(rage?1.28:1),dt))if(hillMove(e,ang+e.bSide*1.4,e.sp*.9*slow,dt))e.bSide*=-1}
+  if(d>(m?200:w?65:90)||m&&d<185||st==='hootRetreat'){if(hillMove(e,ang,e.sp*slow*huntPace(e),dt))if(hillMove(e,ang+e.bSide*1.4,e.sp*.9*slow,dt))e.bSide*=-1}
   if(e.stT>0)return;if(st==='hootRetreat'){hootState(e,'hootGlide',.22);return}
-  if(b){const seq=['hootSwoopTell','hootVolleyTell','hootDiveTell','hootGustTell','hootSwoopTell','hootDiveTell'];let move=seq[e.bSeq++%seq.length];if(move==='hootGustTell'&&d>400)move='hootDiveTell';e.hwDir=hillAim(e,p,.25);hootState(e,move,rage?.31:move==='hootGustTell'?.64:.48)}
+  if(b){let move;
+   if(e.bCombo>0){e.bCombo--;move=e.bLast==='hootSwoopTell'?'hootVolleyTell':e.bLast==='hootDiveTell'&&d<230?'hootGustTell':'hootDiveTell'}
+   else{const seq=['hootSwoopTell','hootVolleyTell','hootDiveTell','hootGustTell','hootSwoopTell','hootDiveTell'];move=seq[e.bSeq++%seq.length];e.bCombo=e.bPhase||0}
+   if(move==='hootGustTell'&&d>400)move='hootDiveTell';e.bLast=move;e.hwDir=hillAim(e,p,.25);hootState(e,move,move==='hootGustTell'?.59:.44)}
   else if(m&&seen&&d<365){e.hwDir=hillAim(e,p,.24);hootState(e,'hootVolleyTell',.37)}
   else if(w&&d<140&&seen)hootState(e,'hootGustTell',.43);
   else if(!w&&!m&&d<330)hootState(e,'hootSwoopTell',.24);return}
  if(st==='hootSwoopTell'||st==='hootDiveTell'){if(e.stT<=0)hootFlight(e,p,st==='hootDiveTell');return}
  if(st==='hootSwoop'||st==='hootDive'){const k=clamp(1-e.stT/e.bDur,0,1);e.x=lerp(e.bx0,e.bx1,k);e.y=lerp(e.by0,e.by1,k);
-  if(st==='hootSwoop'&&!solidAt(e.x,e.y))hillHit(e,b?e.r+34:46,Math.PI,b?24:15);
+  if(st==='hootSwoop'&&!solidAt(e.x,e.y))hillHit(e,b?e.r+34:46,Math.PI,b?24*huntPower(e):15);
   if(e.stT<=0){if(st==='hootDive')hootImpact(e,rage?145:118,28);else if(b)hootImpact(e,100,20);hootState(e,b?'hootRecover':'hootRetreat',b?(rage?.61:1.05):.54)}return}
- if(st==='hootVolleyTell'){if(e.stT>.12)e.hwDir=hillAim(e,p,.20);if(e.stT<=0){const n=b?(rage?9:7):3;for(let i=0;i<n;i++)ebullet(e.x,e.y,e.hwDir+(i-(n-1)/2)*.14,b?460:365,'feather');sfx(410,.15,'triangle',.04,.7);hootState(e,b?'hootRecover':'hootRetreat',b?.82:.65)}return}
- if(st==='hootGustTell'){if(e.stT<=0){if(b){const n=rage?14:10;for(let i=0;i<n;i++)ebullet(e.x,e.y,e.hwDir+i*TAU/n,330,'moon');hootImpact(e,175,23)}else hootImpact(e,110,20);hootState(e,'hootRecover',b?1.0:.68)}return}
+ if(st==='hootVolleyTell'){if(e.stT>.12)e.hwDir=hillAim(e,p,.20);if(e.stT<=0){const n=b?(rage?9:7):3;for(let i=0;i<n;i++){const ang=e.hwDir+(i-(n-1)/2)*.14;if(b)huntShot(e,ang,460,'feather');else ebullet(e.x,e.y,ang,365,'feather')}sfx(410,.15,'triangle',.04,.7);hootState(e,b?'hootRecover':'hootRetreat',b?.82:.65)}return}
+ if(st==='hootGustTell'){if(e.stT<=0){if(b){const n=rage?14:10;for(let i=0;i<n;i++)huntShot(e,e.hwDir+i*TAU/n,330,'moon');hootImpact(e,175,23)}else hootImpact(e,110,20);hootState(e,'hootRecover',b?1.0:.68)}return}
  hootState(e,'hootGlide',.30)
 }
 function hootPartDamage(e,amt){return amt*(e.st==='hootRecover'?1.4:e.st==='hootSwoop'||e.st==='hootDive'?.72:1)}
