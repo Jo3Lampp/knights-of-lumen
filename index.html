@@ -4423,7 +4423,7 @@ function kill(e){if(e.dead)return;e.dead=true;if(e.type==='cocoon')try{finFreed(
  else if(!bossK){G.parts.push({x:e.x,y:e.y-e.r*.3,vx:rnd(-10,10),vy:-40,g:-30,life:1.1,max:1.1,col:'#e8f0ff',r:e.r*.55,type:'soul'})}
  G.fx.push({type:'pop',x:e.x,y:e.y,r:e.r,col:MOB[e.type].col,life:.22,max:.22});
  if(bossK&&!LV.hub){const q=dropSpot(e.x,e.y),tier=lootSpawn(q.x,q.y,true,{t:-.6});toast(LOOT_TIERS[tier].n+' loot box dropped!');if(G.toast)G.toast.dur=3}
- else if(!bossK&&!LV.hub&&(G.chestN||0)<8&&Math.random()<.052){G.chestN=(G.chestN||0)+1;const q=dropSpot(e.x,e.y),tier=lootSpawn(q.x,q.y);if(tier>=2)toast(LOOT_TIERS[tier].n+' loot box dropped!')}
+ else if(!bossK&&!LV.hub&&(G.chestN||0)<8&&Math.random()<.052){G.chestN=(G.chestN||0)+1;const q=dropSpot(e.x,e.y),tier=lootSpawn(q.x,q.y,false,{earned:1});if(tier>=2)toast(LOOT_TIERS[tier].n+' loot box dropped!')}
  gainXp((XPV[e.type]||0)*(e.xpMul||1));for(const q of G.players)if(q.siphon&&!q.down)q.mana=Math.min(q.maxMana,q.mana+5);G.leechN=(G.leechN||0)+1;if(G.leechN>=0)for(const q of G.players)if(q.leech&&!q.down&&q.hp<q.maxHp){q.hp=Math.min(q.maxHp,q.hp+2)}
  const lucky=G.players.some(q=>q.perks&&q.perks.lucky);const col=MOB[e.type].col;burst(e.x,e.y,col,14,200);burst(e.x,e.y,'#ffffff',5,120);ring(e.x,e.y,e.r*.5,e.r*2.2,col,.3,3);sfx(rnd(300,380),.12,'square',.03,.4);boom(.12,.04,1500);
  if(e.type==='moth')for(let i=0;i<6;i++)ebullet(e.x,e.y,i/6*TAU+Math.random(),95,'ink');
@@ -5536,7 +5536,7 @@ function updateCam(dt,instant){updateSplit(dt,instant);const CP=camPl(),alive=CP
  if(LV.sideBrawl){if(!r){tx+=Math.max(0,src.reduce((a,p)=>a+(p.vx||0),0)/src.length)*.22;tx=Math.max(tx,R.start.px+Math.min(vw*.34,R.start.pw*.5))}ty=meadowBeltY(src.reduce((a,p)=>a+p.y,0)/src.length,vh,sc,SH,tx,src.reduce((a,p)=>a+p.x,0)/src.length)}else if(LV.strip)ty=stripCamY(tx,ty,vh);
  const k=instant?1:1-Math.exp(-dt*7);cam.x=lerp(cam.x,tx,k);cam.y=lerp(cam.y,ty,k)}
 
-function update(dt){G.time+=dt;if(G.winT>0&&!G.finishRequested&&(kpress.has('KeyV')||PADS.some(P=>P.pr[3])))victoryRequest();
+function update(dt){G.time+=dt;
  for(const P of PADS)if(anyFace(P)&&!G.players.some(p=>p.src==='pad'+P.index)){const au=G.players.find(q=>q.auto&&q.src==='kb');if(au){au.src='pad'+P.index;au.auto=false;toast('Controller connected')}else dropIn('pad'+P.index);P.pr=P.pr.map(()=>false)}
  if(kpress.has('Enter')&&!G.players.some(p=>p.src==='kb'))dropIn('kb');
  if(G.scopeV&&(kpress.has('Escape')||kpress.has('Tab'))){scopeClose();return}if(kpress.has('Escape')||kpress.has('KeyP')||PADS.some(P=>P.pr[9])){mode='pause';return}
@@ -9905,7 +9905,7 @@ function netSendGear(){if(!netGuest()||!NET.tr)return;try{const W=NET.who||'p1',
 function guestHubUse(p){if(!p||p.netId!==NET.myId||!LV.hub)return;const now=performance.now();if(now-(NET.useT||0)<350)return;NET.useT=now;const o=hubNear(p);if(!o)return;const me={el:NET.el,who:NET.who||'p1',x:p.x,y:p.y,R:p.R,r:p.r};
  if(o.k==='door'){try{NET.tr.send(null,{t:'use'})}catch(e){}return}
  NET.shopOpen=1;if(o.k==='camp')openCamp(me);else if(o.k==='shop')openShop(NET.el,'hub');else if(o.k==='ward')openWard(NET.el);else if(o.k==='nook')openBuddies('play',me);else if(o.k==='cook')openCook(me,false);else if(o.k==='pantry')openCook(me,true);else if(o.k==='forge')forgeUse(me);else if(o.k==='feed')openFeed(o.id);else NET.shopOpen=0}
-const KOLV=318;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
+const KOLV=319;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
 function netResync(){const now=performance.now();if(NET.rsT>now-3000)return;NET.rsT=now;try{NET.tr.send(null,{t:'resync'})}catch(e){}}
 function nRes(v){if(v==null||typeof v!=='object')return v;if(v.$!=null)return NET.objs[v.$]||(NET.objs[v.$]={});if(v.$R!=null)return ROOMS[v.$R];if(Array.isArray(v))return v.map(nRes);const o={};for(const k in v)o[k]=nRes(v[k]);return o}
 function netApply(S){if(S.full){NET.objs={};NET.cont={};NET.rates={}}if(!NET.rates)NET.rates={};
@@ -10780,7 +10780,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;PADS=pollPad
   else if(mode==='buddies')drawBuddies2();
   else if(mode==='menu'||!G)drawMenu();
   else if(mode==='title'){renderWorld(G,G.time);drawTitle()}
-  else if(mode==='play'&&G.deathScene)drawDeathScene();else if(mode==='play'&&G.celScene)drawCelScene();else if(mode==='play'&&netGuest()&&NET.hostMode==='win')drawVictoryResults(true);
+  else if(mode==='play'&&G.deathScene)drawDeathScene();else if(mode==='play'&&G.celScene)drawCelScene();else if(mode==='win'||mode==='play'&&netGuest()&&NET.hostMode==='win'){renderGame(G,G.resultTime||G.time);drawVictoryResults(netGuest())}
   else{renderGame(G,G.time);netHUD();popHud();if(mode==='play')try{finHud()}catch(e){}cloudBadge();if(G.mapBig&&mode==='play')drawMinimap(uiS(),0);if(mode==='play'&&!LV.hub)drawLootNotice(uiS());
    const st=`${Math.floor(G.time/60)}:${String(Math.floor(G.time%60)).padStart(2,'0')}`;
    if(mode==='cook')drawCook();else if(mode==='net')drawNet();else if(mode==='lobby'){drawLobby();drawName()}
@@ -10796,7 +10796,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;PADS=pollPad
     else if(netGuest())overlay('Paused','Online game '+NET.code,[],[['Resume',()=>{mode='play'}],['Equipment',openEquipment,'#ffe3a4'],['Online game',openNet,'#9ef2c8'],['💾 Save my character',()=>codeBox(true,NET.who||'p1',null),'#ffe9a8'],['Settings',()=>{pauseTab='set';ovSel=0},'#c9b8ff']]);
     else overlay('Paused',sub,[],[['Resume',()=>{mode='play'}],['Equipment',openEquipment,'#ffe3a4']].concat(LV.hub?[]:[['Restart level',restart,'#8fe1ff']]).concat([['Adventure map',goMap,'#ff8fc8'],['Players & saves',()=>{pauseTab='saves';ovSel=0},'#ffe08a'],['Play online',openNet,'#9ef2c8'],['Buddies',()=>openBuddies('pause'),'#ffd27a'],['Settings',()=>{pauseTab='set';ovSel=0},'#c9b8ff']]))}
    else if(mode==='over')overlay(G.soloLoss?'You got bopped!':'The party got bopped!',G.soloLoss?'Your level, upgrades and unspent points are kept':'Your levels and upgrades are kept',G.soloLoss&&G.soloLoss.lost>0?[`Progress toward level ${G.soloLoss.lv+1} was lost`,`${LV.name} resets when you go back in`]:[`${LV.name} resets when you go back in`],[['Try again',restart],['Adventure map',goMap,'#ff8fc8']]);
-   else if(mode==='win')drawVictoryResults()}
+   }
  }catch(err){console.error(err);try{const s=String(err&&err.stack||'').split('\n').slice(1,3).map(q=>q.replace(/https?:\/\/[^ )]*\//g,'').trim()).join(' < ');ERRSHOW={m:String(err&&err.message||err).slice(0,120),s:s.slice(0,160),t:performance.now(),n:(ERRSHOW?ERRSHOW.n:0)+1}}catch(e){}}
  if(ERRSHOW&&performance.now()-ERRSHOW.t<8000){try{const c=cv.getContext('2d');c.save();c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.font='600 11px system-ui,sans-serif';c.textAlign='left';c.textBaseline='bottom';const L1='Glitch report v'+KOLV+' ('+ERRSHOW.n+'): '+ERRSHOW.m,W=Math.min(innerWidth-16,Math.max(c.measureText(L1).width,c.measureText(ERRSHOW.s).width)+12);c.fillStyle='rgba(90,10,20,.85)';c.fillRect(8,innerHeight-44,W,34);c.fillStyle='#fff';c.fillText(L1,14,innerHeight-28);c.fillText(ERRSHOW.s,14,innerHeight-14);c.restore()}catch(e){}}
  try{const n2=performance.now();if(CRUMB.pn&&!document.hidden)CRUMB.max=Math.max(CRUMB.max,n2-CRUMB.pn);CRUMB.pn=n2;drawRestart()}catch(e){}
@@ -11376,29 +11376,64 @@ function bossDeathStart(e){if(G.deathScene)return;const R={type:e.type,x:e.x,y:e
  for(const q of G.piles){q.revive=false;q.done=true}G.ebul=[];G.haz=[];G.shock=[];G.hitstop=0;G.overT=0;
  [262,196,330,523,784].forEach((f,i)=>setTimeout(()=>sfx(f,.30,'triangle',.045),i*260))}
 function deathSceneTick(dt){const C=G.deathScene;if(!C)return;if(netGuest()){NET.celKa=(NET.celKa||0)-dt;if(NET.celKa<=0&&NET.tr){NET.celKa=.30;try{NET.tr.send(null,{t:'in',b:0,a:[0,0,0,0],ts:G.time})}catch(e){}}return}
- C.t+=dt;updateParts(dt);if(C.t>=C.dur){G.deathScene=null;G.enemies=G.enemies.filter(e=>!e.dead);if(G.activeRoom&&G.activeRoom.boss&&!G.enemies.some(e=>!e.dead&&e.room===G.activeRoom))updateRooms(.05)}}
+ C.t+=dt;updateParts(dt);if(G.lootNotice&&!G.celScene){G.lootNotice.t+=dt;if(G.lootNotice.t>=G.lootNotice.dur)G.lootNotice=null}
+ if(C.t>=.95&&!C.rewardOpened&&!G.celScene){C.rewardOpened=1;const chest=G.picks.find(k=>k.kind==='chest'&&k.super&&!k.dead&&!k.used),p=G.players.find(p=>!p.down)||G.players[0];if(chest&&p)lootOpen(chest,p)}
+ if(C.t>=C.dur){G.victoryDeathShown=true;G.deathScene=null;G.enemies=G.enemies.filter(e=>!e.dead);if(G.activeRoom&&G.activeRoom.boss&&!G.enemies.some(e=>!e.dead&&e.room===G.activeRoom))updateRooms(.05)}}
 function drawDeathScene(){const D=G.deathScene,c=ctx,t=D.t,f=celEase(Math.min(t/.55,(D.dur-t)/.65)),z=lootReducedMotion()?0:f,ox=cam.x,oy=cam.y,oz=window.__vz,os=SPLIT,sh=G.shake,old=G.enemies;let xy;
  try{SPLIT=false;G.shake=0;cam.x=lerp(ox,D.x,z);cam.y=lerp(oy,D.y,z);window.__vz=(oz||1)*(1+.62*z);const echo=D.echo;if(echo&&t<1.55){echo.deathEcho=clamp(t/1.55,0,1);G.enemies=old.filter(q=>!q.dead).concat([echo])}else G.enemies=old.filter(q=>!q.dead);renderWorld(G,G.time+t*.4);xy=tiltFwd(D.x,D.y)}finally{G.enemies=old;cam.x=ox;cam.y=oy;window.__vz=oz;SPLIT=os;G.shake=sh}
  c.save();c.setTransform(DPR,0,0,DPR,0,0);const [x,y]=xy||[SW/2,SH/2],u=uiS(),R=Math.min(SW,SH)*.23;if(LV.id==='bog'&&D.type==='toad')bogDeathWater(c,x,y,t,D.dur,R);if(LV.id==='hoot'&&D.type==='hoot')hootDeathFeathers(c,x,y,t,D.dur,R);if(peakStage()&&D.type==='king')peakDeathDust(c,x,y,t,D.dur,R);
- for(let i=0;i<22;i++){const a=i*TAU/22,rad=R*(.12+hash(i,83)*.65)*clamp((t-.3)/1.3,0,1);c.globalAlpha=Math.sin(Math.PI*clamp(t/D.dur,0,1))*.7;ell(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad*.65-t*16,2+hash(i,78)*5,2+hash(i,98)*4);c.fillStyle=i%2?'#8658a8':'#191126';c.fill()}c.globalAlpha=1;const bar=SH*.08*f;c.fillStyle='#0c0b17';c.fillRect(0,0,SW,bar);c.fillRect(0,SH-bar,SW,bar);if(t>.8){fitTxt(MOB[D.type].name+' defeated',SW/2,SH*.13,30*u,SW-40*u,'#fff1c0','center',900);fitTxt(peakStage()&&D.type==='king'?'The mountain rests once more':LV.id==='hoot'&&D.type==='hoot'?'The night falls silent':LV.id==='bog'&&D.type==='toad'?'The bog breathes again':'The ink releases its hold',SW/2,SH*.13+30*u,15*u,SW-40*u,'#ded0ff','center',700)}c.restore()}
+ for(let i=0;i<22;i++){const a=i*TAU/22,rad=R*(.12+hash(i,83)*.65)*clamp((t-.3)/1.3,0,1);c.globalAlpha=Math.sin(Math.PI*clamp(t/D.dur,0,1))*.7;ell(c,x+Math.cos(a)*rad,y+Math.sin(a)*rad*.65-t*16,2+hash(i,78)*5,2+hash(i,98)*4);c.fillStyle=i%2?'#8658a8':'#191126';c.fill()}c.globalAlpha=1;const bar=SH*.08*f;c.fillStyle='#0c0b17';c.fillRect(0,0,SW,bar);c.fillRect(0,SH-bar,SW,bar);if(t>.8){fitTxt(MOB[D.type].name+' defeated',SW/2,SH*.13,30*u,SW-40*u,'#fff1c0','center',900);fitTxt(peakStage()&&D.type==='king'?'The mountain rests once more':LV.id==='hoot'&&D.type==='hoot'?'The night falls silent':LV.id==='bog'&&D.type==='toad'?'The bog breathes again':'The ink releases its hold',SW/2,SH*.13+30*u,15*u,SW-40*u,'#ded0ff','center',700)}c.restore();if(D.rewardOpened&&!G.celScene)drawLootNotice(u)}
+/* v319 · A small animated victory tally, automatic loot collection, and one onward action. */
 function victoryRequest(){if(G&&G.winT>0&&!netGuest())G.finishRequested=true}
-function victoryTick(dt){G.winE=(G.winE||0)+dt;if(!G.finishRequested||G.deathScene||G.celScene||G.lumen&&!G.lumen.done)return;
- // Gather loose earned gold only; optional unopened ordinary chests remain optional.
- const p=G.players.find(p=>!p.down)||G.players[0];if(!p)return;for(const k of G.picks){if(k.dead||k.kind!=='gem')continue;const gv=(k.v||1)*(budHas('penny')?2:1)+(SAVE.meal&&SAVE.meal.used&&SAVE.meal.crown===p.el&&Math.random()<.25?1:0);k.dead=true;G.gems+=gv;SAVE.gems=(SAVE.gems||0)+gv}
- const chest=G.picks.find(k=>k.kind==='chest'&&k.super&&!k.dead&&!k.used);if(chest){lootOpen(chest,p);return}
- if(G.lootNotice&&G.lootNotice.t<Math.min(G.lootNotice.dur,LOOT_REVEALS[G.lootNotice.tier].hold+.5))return;
+function victoryTick(dt){G.winE=(G.winE||0)+dt;if(G.deathScene||G.celScene||G.lumen&&!G.lumen.done)return;
+ if(!G.victoryDeathShown&&G.winE<2.6)return;G.finishRequested=true;
+ const p=G.players.find(p=>!p.down)||G.players[0];if(!p)return;
+ // Bank already-earned drops before the automatic departure; hidden, unopened caches still require exploration.
+ for(const k of G.picks){if(k.dead)continue;
+  if(k.kind==='gem'){k.dead=true;const gv=(k.v||1)*(budHas('penny')?2:1)+(SAVE.meal&&SAVE.meal.used&&SAVE.meal.crown===p.el&&Math.random()<.25?1:0);G.gems+=gv;SAVE.gems=(SAVE.gems||0)+gv}
+  else if(k.kind==='ing'&&ING.some(v=>v.id===k.id)){k.dead=true;ingAdd(k.id,1);lumFavPick(k.id)}
+  else if(k.kind==='ore'&&ORES[k.o]){k.dead=true;const q=G.players.filter(q=>!q.down).sort((a,b)=>Math.hypot(a.x-k.x,a.y-k.y)-Math.hypot(b.x-k.x,b.y-k.y))[0]||p;fMatAdd(q.el,'o'+k.o,1)}
+  else if(k.kind==='bp'){k.dead=true;const q=G.players.filter(q=>!q.down).sort((a,b)=>Math.hypot(a.x-k.x,a.y-k.y)-Math.hypot(b.x-k.x,b.y-k.y))[0]||p,lum=FLUMI[k.lum]?k.lum:'noctie';fData();const B=fBps(q.el);B[lum]=(B[lum]||0)+1}
+  else if(k.kind==='gift'){k.dead=true;const it=giftItem(k.gid),C=cosData();if(it&&!C.own.includes(it.id))C.own.push(it.id)}
+ }
+ // Let the rare-item flourish finish before covering it with the tally.
+ if(G.lootNotice&&G.lootNotice.t<Math.min(G.lootNotice.dur,LOOT_REVEALS[G.lootNotice.tier].hold+.30))return;
+ const chest=G.picks.find(k=>k.kind==='chest'&&k.super&&!k.dead&&!k.used)||G.picks.find(k=>k.kind==='chest'&&k.earned&&!k.dead&&!k.used);if(chest){lootOpen(chest,p);return}
  if(G.picks.some(k=>k.q&&k.q.length))return;G.winT=0;G.finishRequested=false;G.resultTime=G.time;saveProgress();mode='win';ovSel=0;OVB=null}
-function drawVictoryPrompt(){if(!G.winT||G.deathScene||G.celScene||G.lumen&&!G.lumen.done)return;const u=uiS(),w=Math.min(SW-24*u,290*u),x=SW/2-w/2,y=SAFE.t+88*u;const guest=netGuest();if(guest){fitTxt('Victory · host will open results',SW/2,y+14*u,14*u,SW-20*u,'#ffe6a0','center',800);return}
- wardPanel(x,y,w,60*u,'#1b2035e8','#d8bb74',10*u);fitTxt(G.finishRequested?'Claiming your rewards…':'Victory! Take your time with loot.',SW/2,y+13*u,13*u,w-10*u,'#fff0bd','center',800);if(!G.finishRequested)wardButton(x+8*u,y+26*u,w-16*u,28*u,inputKind==='touch'?'Claim & view results':inputKind==='pad'?'Claim & results · '+PL('Y'):'Claim & results · V',victoryRequest,true)}
-function drawVictoryResults(guest=false){const u=uiS(),c=ctx,ps=G.players||[],W=Math.min(SW-SAFE.l-SAFE.r-20*u,820*u),H=SH-SAFE.t-SAFE.b-16*u,x=SAFE.l+(SW-SAFE.l-SAFE.r-W)/2,y=SAFE.t+8*u,mid=x+W/2,port=W<500*u;
- c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='rgba(10,10,24,.95)';c.fillRect(0,0,SW,SH);wardPanel(x,y,W,H,'#1d2034','#bfa165',14*u);
- const totalTime=G.resultTime||G.time,fmt=n=>Math.round(n||0).toLocaleString();fitTxt('VICTORY',mid,y+25*u,30*u,W-20*u,'#ffe3a0','center',900);fitTxt(LV.name+' · '+Math.floor(totalTime/60)+':'+String(Math.floor(totalTime%60)).padStart(2,'0'),mid,y+48*u,15*u,W-20*u,'#ced6e7','center',800);
- const m=[['Experience',G.runXp,'#c4b5ff'],['Gold',G.gems,'#ffdb89'],['Damage dealt',G.runDamage,'#ffacaa'],['Enemies defeated',G.kills,'#a4edc3']],cols=port?2:4,gap=7*u,bw=(W-24*u-gap*(cols-1))/cols,bh=53*u;
- m.forEach(([n,v,col],i)=>{const xx=x+12*u+(i%cols)*(bw+gap),yy=y+63*u+Math.floor(i/cols)*(bh+gap);wardPanel(xx,yy,bw,bh,'#252c42','#464b65',8*u);fitTxt(n,xx+bw/2,yy+12*u,11*u,bw-6*u,'#c4cce1','center',700);fitTxt(fmt(v),xx+bw/2,yy+34*u,23*u,bw-8*u,col,'center',900)});
- const top=y+63*u+Math.ceil(m.length/cols)*(bh+gap)+10*u,bot=y+H-54*u,hh=19*u,row=Math.min(36*u,(bot-top-hh)/Math.max(1,ps.length));
- if(ps.length&&row>9*u){const cx=[x+15*u,x+W*.51,x+W*.72,x+W-14*u];fitTxt('Knight',cx[0],top+8*u,11*u,W*.36,'#9ba8c5','left',800);fitTxt('XP',cx[1],top+8*u,11*u,W*.17,'#9ba8c5','right',800);fitTxt('Direct dmg',cx[2],top+8*u,11*u,W*.22,'#9ba8c5','right',800);fitTxt('Final blows',cx[3],top+8*u,11*u,W*.20,'#9ba8c5','right',800);ps.forEach((p,i)=>{const yy=top+hh+i*row+row/2;fitTxt('P'+(i+1)+' · '+EL[p.el].name,cx[0],yy,Math.min(15*u,row*.72),W*.35,EL[p.el].light||'#fff','left',800);fitTxt(fmt(p.runXp),cx[1],yy,Math.min(14*u,row*.72),W*.17,'#e5dcff','right',700);fitTxt(fmt(p.runDamage),cx[2],yy,Math.min(14*u,row*.72),W*.19,'#ffd0c6','right',700);fitTxt(fmt(p.runKills),cx[3],yy,Math.min(14*u,row*.72),W*.15,'#c2f6d7','right',700)})}
- if(guest){fitTxt('Waiting for the host to continue',mid,y+H-23*u,14*u,W-20*u,'#fff0c2','center',800);return}
- const f=[LV.voy?()=>{SAVE.side='east';enterHarbor()}:goMap,restart],labels=[LV.voy?'To Saltglass Harbor':'Onward to adventure map','Play again'],by=y+H-43*u;OVB={n:2,cols:2,fns:f};for(let i=0;i<2;i++){const xx=x+12*u+i*(W-18*u)/2,ww=(W-30*u)/2;wardButton(xx,by,ww,31*u,labels[i],f[i],i===ovSel)}
+function drawVictoryPrompt(){} // the tally now opens itself
+let victoryUI=null;
+function victoryRoll(n,t,delay){n=Math.max(0,Math.round(n||0));const d=1.32,q=clamp((t-delay)/d,0,1),ticks=22,k=Math.floor(q*ticks),f=q>=1?1:q*ticks-k,at=i=>Math.min(n,Math.floor(n*(1-Math.pow(1-clamp(i/ticks,0,1),2.35))));
+ return {v:q>=1?n:at(k+1),prev:at(k),f:q>=1?1:f,done:q>=1}}
+function victoryNumber(n,t,delay,x,y,fs,w,col){const c=ctx,V=victoryRoll(n,t,delay),fmt=v=>v.toLocaleString(),h=fs*1.12,roll=!lootReducedMotion()&&!V.done&&V.prev!==V.v; 
+ c.save();c.beginPath();c.rect(x-w,y-h*.57,w,h*1.14);c.clip();
+ if(roll){fitTxt(fmt(V.prev),x,y-V.f*h,fs,w-1,col,'right',900);fitTxt(fmt(V.v),x,y+(1-V.f)*h,fs,w-1,col,'right',900)}
+ else fitTxt(fmt(V.done?V.v:V.prev),x,y,fs,w-1,col,'right',900);c.restore()
+}
+function victoryIcon(kind,x,y,r){const c=ctx;c.save();c.translate(x,y);c.scale(r/16,r/16);c.lineJoin='round';c.lineCap='round';
+ const shape=(p,col,edge='#292035')=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=col;c.fill();c.strokeStyle=edge;c.lineWidth=1.7;c.stroke()};
+ if(kind===0){shape([[0,-14],[5,-5],[14,0],[5,5],[0,14],[-5,5],[-14,0],[-5,-5]],'#a9a0f4');shape([[0,-10],[3,-3],[9,0],[3,3],[0,10],[-2,2],[-8,0],[-2,-2]],'#e6ddff');}
+ else if(kind===1){for(let j=0;j<3;j++){let yy=7-j*6;c.fillStyle='#b68a39';c.fillRect(-10,yy-1,20,4);ell(c,0,yy+2,10,4);c.fill();c.strokeStyle='#583d23';c.lineWidth=1.5;c.stroke();ell(c,0,yy-1,10,4);c.fillStyle='#f5d47e';c.fill();c.stroke();}c.strokeStyle='#fff0b2';c.lineWidth=1.5;c.beginPath();c.moveTo(-5,-6);c.lineTo(4,-6);c.stroke()}
+ else if(kind===2){shape([[-9,8],[-6,11],[9,-4],[12,-12],[4,-9],[-11,6]],'#e4c2ba');shape([[-10,4],[-4,10],[-6,12],[-12,6]],'#d9a66c');shape([[-13,11],[-10,14],[-6,10],[-9,7]],'#887293');c.strokeStyle='#fff3de';c.lineWidth=1.4;c.beginPath();c.moveTo(-5,4);c.lineTo(8,-8);c.stroke()}
+ else{shape([[-12,-5],[-13,-13],[-5,-9],[5,-9],[13,-13],[12,-5],[11,6],[5,12],[-5,12],[-11,6]],'#75bdb1');shape([[-10,-2],[-3,-4],[-4,2],[-8,3]],'#283644');shape([[10,-2],[3,-4],[4,2],[8,3]],'#283644');shape([[-4,6],[0,3],[4,6],[0,9]],'#d7f1d7')}
+ c.restore()}
+function drawVictoryResults(guest=false){const c=ctx,ps=G.players||[],multi=ps.length>1,aw=SW-SAFE.l-SAFE.r,ah=SH-SAFE.t-SAFE.b,baseW=multi?390:314,ph=52+4*35+(multi?24+ps.length*20:0)+10,u=Math.min(1.35,(aw-22)/baseW,(ah-22)/(ph+45)),W=baseW*u,H=ph*u,mid=SAFE.l+aw/2,x=mid-W/2,y=SAFE.t+(ah-H-42*u)/2;
+ const now=performance.now()/1000;if(!victoryUI||victoryUI.run!==G||victoryUI.result!==G.resultTime)victoryUI={run:G,result:G.resultTime,t:now,tick:-1,done:false};
+ const reduced=lootReducedMotion(),t=reduced?3:Math.max(0,now-victoryUI.t),complete=t>=1.68;
+ if(!guest&&!reduced&&!complete){const k=Math.floor(t*12);if(k!==victoryUI.tick){victoryUI.tick=k;sfx(520+Math.min(k,20)*26,.035,'triangle',.018)}}
+ if(!guest&&complete&&!victoryUI.done){victoryUI.done=true;sfx(784,.10,'triangle',.035);setTimeout(()=>sfx(1046,.11,'triangle',.03),75)}
+ c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle='rgba(10,9,20,.58)';c.fillRect(0,0,SW,SH);UI.length=0;OVB=null;
+ // A compact engraved obsidian tally; the defeated battlefield remains visible behind it.
+ c.save();c.shadowColor='#090816';c.shadowBlur=18*u;wardPanel(x,y,W,H,'#211c30f2','#cfaf78',12*u);c.restore();
+ const cx=mid;fitTxt('VICTORY',cx,y+20*u,26*u,W-24*u,'#ffe6ab','center',900);
+ const elapsed=G.resultTime??G.time;fitTxt(LV.name+' · '+Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0'),cx,y+39*u,12*u,W-18*u,'#cec3df','center',700);
+ const m=[['Experience',G.runXp,'#d7c5ff'],['Gold',G.gems,'#ffdf8c'],['Damage dealt',G.runDamage,'#ffb9af'],['Enemies defeated',G.kills,'#a9e3cd']];
+ for(let i=0;i<4;i++){const [name,n,col]=m[i],yy=y+(52+i*35)*u;rr(c,x+10*u,yy,W-20*u,31*u,6*u);c.fillStyle=i%2?'#2c263c':'#302a41';c.fill();c.strokeStyle='#54455e';c.lineWidth=.8*u;c.stroke();victoryIcon(i,x+29*u,yy+15.5*u,11*u);fitTxt(name,x+48*u,yy+15.5*u,12*u,W*.49,col,'left',700);victoryNumber(n,t,.09+i*.09,x+W-20*u,yy+15.5*u,19*u,W*.36,col)}
+ if(multi){let yy=y+196*u,cols=[x+16*u,x+W*.52,x+W*.76,x+W-15*u];for(let i=0;i<4;i++)fitTxt(['Knight','XP','Damage','KOs'][i],cols[i],yy+7*u,10*u,W*[.34,.15,.21,.14][i],'#ad9dbd',i?'right':'left',800);
+ ps.forEach((p,i)=>{let ry=yy+(24+i*20)*u;fitTxt('P'+(i+1)+' · '+(EL[p.el]?.name||p.el),cols[0],ry,11*u,W*.33,EL[p.el]?.light||'#fff','left',800);victoryNumber(p.runXp,t,.15,cols[1],ry,11*u,W*.16,'#d7c5ff');victoryNumber(p.runDamage,t,.22,cols[2],ry,11*u,W*.23,'#ffc4bd');victoryNumber(p.runKills,t,.29,cols[3],ry,11*u,W*.16,'#a9e3cd')})}
+ const by=y+H+20*u;if(guest){fitTxt('Waiting for the host',mid,by+3*u,13*u,W,'#e8d8b2','center',700);return}
+ if(complete){const f=LV.voy?()=>{SAVE.side='east';enterHarbor()}:goMap, label=LV.voy?'To Saltglass Harbor':'Back to map',w=Math.min(W,205*u),bh=36*u,bx=mid-w/2,bt=by-bh/2,hover=mouse.active&&mouse.x>=bx&&mouse.x<=bx+w&&mouse.y>=bt&&mouse.y<=bt+bh;
+  if(hover)wardPanel(bx,bt,w,bh,'#47394a','#a98a60',7*u);const pulse=reduced?1:.75+.25*Math.sin(t*5);c.save();c.globalAlpha=pulse;c.fillStyle='#f4d38c';c.beginPath();c.moveTo(bx+18*u,by-7*u);c.lineTo(bx+29*u,by);c.lineTo(bx+18*u,by+7*u);c.closePath();c.fill();c.restore();fitTxt(label,mid+9*u,by,16*u,w-42*u,'#fff0c6','center',800);UI.push({x:bx,y:bt,w,h:bh,fn:f});OVB={n:1,cols:1,fns:[f]}
+ }
 }
 
 /* v316 · Hootwood Ruins — the Hunt of Grand Hoot. */
