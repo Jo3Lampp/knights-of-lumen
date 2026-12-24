@@ -9265,8 +9265,11 @@ function maCombo(p){
   if(!moved)break}
  for(const id of TGONE)if(TNI[id])TNI[id].gone=1;for(const n of TN)if(n.creq)n.creq=n.creq.filter(r=>!TGONE.includes(r));for(const n of TN)if(n.gh){const b=TNI[n.anc||('g'+(n.slot+1)+'_ember')];n.x=b.x;n.y=b.y;n.r=b.r;n.ang=b.ang}})();
 const wRingSpent=(p,pl,k)=>{let c=0;for(const n of TN)if(n.pl===pl&&n.rg===k&&!tHide(p,n))c+=tRank(p,n.id);return c};
-const wRingOpen=(p,pl,k)=>{for(let j=0;j<k;j++)if(wRingSpent(p,pl,j)<RWN[j])return false;return true};
-const wOpenN=(p,pl)=>{let k=0;while(k<RING.N-1&&wRingOpen(p,pl,k+1))k++;return k};
+/* v338: surplus ranks in completed inner rings carry forward within the same wedge. */
+const wRingCounts=(p,pl)=>{const out=Array(RING.N).fill(0);for(const n of TN)if(n.pl===pl&&n.rg>=0&&n.rg<RING.N&&!tHide(p,n))out[n.rg]+=tRank(p,n.id);return out};
+const wRingProgress=(p,pl,k,counts=wRingCounts(p,pl))=>{let spent=0,need=0;for(let j=0;j<=k;j++){spent+=counts[j];if(j<k)need+=RWN[j]}return Math.max(0,spent-need)};
+const wOpenN=(p,pl,counts=wRingCounts(p,pl))=>{let spent=0,need=0,k=0;for(;k<RING.N-1;k++){spent+=counts[k];need+=RWN[k];if(spent<need)break}return k};
+const wRingOpen=(p,pl,k)=>k<=0||wOpenN(p,pl)>=k;
 const ringSpent=(p,k)=>{let c=0;for(const n of TN)if(n.rg<=k&&!tHide(p,n))c+=tRank(p,n.id);return c};
 const ringOpen=(p,k)=>k<=0||[0,1,2,4].some(pl=>wRingOpen(p,pl,k));
 const chainOK=(p,n)=>!n.creq.length||n.creq.some(r=>tRank(p,r)>0);
@@ -9379,9 +9382,9 @@ function drawTreeCore(){const p=treeP;if(!p)return;if(celTreeId&&celEquipped(p).
   c.strokeStyle='rgba(255,255,255,.05)';c.lineWidth=1.5;c.beginPath();c.moveTo(X0+Math.cos(Wd.a-WHALF)*RING.R0*z,Y0+Math.sin(Wd.a-WHALF)*RING.R0*z);c.lineTo(X0+Math.cos(Wd.a-WHALF)*(Rmax-40)*z,Y0+Math.sin(Wd.a-WHALF)*(Rmax-40)*z);c.stroke();
   treeArcLabel(c,Wd,X0,Y0,Rmax*z,z)}
  // closed slices dim, then each wedge's ring edges fill like a bar
- for(const pl of [0,1,2,4]){const Wd=WEDGE[pl],a0=Wd.a-WHALF,a1=Wd.a+WHALF,on=wOpenN(p,pl);
+ for(const pl of [0,1,2,4]){const Wd=WEDGE[pl],a0=Wd.a-WHALF,a1=Wd.a+WHALF,counts=wRingCounts(p,pl),on=wOpenN(p,pl,counts);
   for(let k=on+1;k<RING.N;k++){c.beginPath();c.arc(X0,Y0,(RING.R0+RING.W*(k+1))*z,a0,a1);c.arc(X0,Y0,(RING.R0+RING.W*k)*z,a1,a0,true);c.closePath();c.fillStyle='rgba(4,3,12,.5)';c.fill()}
-  for(let k=0;k<RING.N-1;k++){const rb=(RING.R0+RING.W*(k+1))*z,need=RWN[k],sp=wRingSpent(p,pl,k),full=k<on,act=k===on,f=full?1:act?clamp(sp/need,0,1):0;
+  for(let k=0;k<RING.N-1;k++){const rb=(RING.R0+RING.W*(k+1))*z,need=RWN[k],sp=Math.min(need,wRingProgress(p,pl,k,counts)),full=k<on,act=k===on,f=full?1:act?clamp(sp/need,0,1):0;
    c.beginPath();c.arc(X0,Y0,rb,a0+.01,a1-.01);c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=Math.max(3,7*z);c.lineCap='butt';c.stroke();
    if(f>0){c.beginPath();c.arc(X0,Y0,rb,a0+.01,a0+.01+(a1-a0-.02)*f);c.strokeStyle=full?'#ffd84a':'rgba(255,255,255,.85)';c.lineWidth=Math.max(3,(full?7:5)*z);c.lineCap='round';c.stroke();if(full){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.18+.08*Math.sin(t*2+k+pl);c.lineWidth=Math.max(5,14*z);c.stroke();c.restore()}}
    if(act){const ex=X0+Math.cos(Wd.a)*rb,ey=Y0+Math.sin(Wd.a)*rb,lbl=sp+' / '+need;c.font=`800 ${11*u}px ${FONT}`;const tw=c.measureText(lbl).width+16*u;rr(c,ex-tw/2,ey-10*u,tw,20*u,10*u);c.fillStyle='#241c3e';c.fill();c.strokeStyle=Wd.lt;c.lineWidth=1.5;c.stroke();txt(lbl,ex,ey,11*u,'#fff3df','center',800,false)}}}
@@ -9429,7 +9432,7 @@ function drawTreeCore(){const p=treeP;if(!p)return;if(celTreeId&&celEquipped(p).
  {const ids=celEquipped(p);if(ids.length&&msFree(p)<=0){const x=SAFE.l+10*u,y=viewTop+10*u,bw=Math.min(190*u,SW*.48),bh=35*u;button(x,y,bw,bh,'✦ Celestial gear · '+ids.reduce((n,id)=>n+celPoints(id),0)+' pts',()=>celTreeOpen(p),'#ffe2a0')}}
  // info card
  if(treeBub&&sn&&!tHide(p,sn)){const st=tState(p,sn),info=tInfo(p,sn),rk=tRank(p,sn.id),mxr=tMax(sn),can=!!p.pts&&(st==='next'||st==='part'),DF=(st==='next'||st==='part')?treeDiff(p,sn.id):[],Wd=WEDGE[sn.pl],open=wRingOpen(p,sn.pl,sn.rg);
-  let why='';if(st==='locked'){if(!open){const k=wOpenN(p,sn.pl);why=`Opens when ${WEDGE[sn.pl].n} ring ${k+1} has ${RWN[k]} points  ·  ${Math.min(wRingSpent(p,sn.pl,k),RWN[k])}/${RWN[k]} now`}else if(!chainOK(p,sn)){const r=TNI[sn.creq[0]];why='Unlock '+(r?tInfo(p,r).n:'the one before it')+' first'}else if(!capGate(p,sn))why=(sn.t<3?'':p.up[sn.i]<10?'Finish the path ('+p.up[sn.i]+'/10) and ':'')+'Spend '+CAPNEED[sn.t]+' points in '+WEDGE[sn.pl].n+'  ·  '+Math.min(pilPts(p,sn.pl),CAPNEED[sn.t])+'/'+CAPNEED[sn.t]}
+  let why='';if(st==='locked'){if(!open){const k=wOpenN(p,sn.pl);why=`Spend ${Math.max(0,RWN[k]-wRingProgress(p,sn.pl,k))} more in ${WEDGE[sn.pl].n} to open ring ${k+2}  ·  ${Math.min(wRingProgress(p,sn.pl,k),RWN[k])}/${RWN[k]}`}else if(!chainOK(p,sn)){const r=TNI[sn.creq[0]];why='Unlock '+(r?tInfo(p,r).n:'the one before it')+' first'}else if(!capGate(p,sn))why=(sn.t<3?'':p.up[sn.i]<10?'Finish the path ('+p.up[sn.i]+'/10) and ':'')+'Spend '+CAPNEED[sn.t]+' points in '+WEDGE[sn.pl].n+'  ·  '+Math.min(pilPts(p,sn.pl),CAPNEED[sn.t])+'/'+CAPNEED[sn.t]}
   const bw=Math.min(420*u,SW-SAFE.l-SAFE.r-16*u),pad=12*u,tw=bw-pad*2,fs=13.5*u,dl=wrapLines(info.d,tw,12.5*u).slice(0,4);
   const chips=[];{let cxx=0,row=0;for(const d of DF.slice(0,4)){c.font=`700 ${fs}px ${FONT}`;const sN=d.n+'  ',sB=d.b==='new'?'new  ':d.b+'  →  ',wN=c.measureText(sN).width,wB=c.measureText(sB).width;c.font=`800 ${fs*1.12}px ${FONT}`;const wt=wN+wB+c.measureText(d.a).width+14*u;if(cxx+wt>tw&&cxx>0){row++;cxx=0}chips.push({d,sN,sB,wN,wB,wt,cx:cxx,row});cxx+=wt+6*u}}
   const eqn=spSlotOf(sn),eqOn=eqn&&sp4Has(p,eqn),rows=chips.length?chips[chips.length-1].row+1:0,bh=pad+22*u+dl.length*16*u+(rows?6*u+rows*fs*1.55:0)+(can?48*u:0)+(eqOn?48*u:can?0:22*u)+pad*.6,bx=(SW-bw)/2,by=SH-SAFE.b-bh-10*u;
@@ -10015,7 +10018,7 @@ function netSendGear(){if(!netGuest()||!NET.tr)return;try{const W=NET.who||'p1',
 function guestHubUse(p){if(!p||p.netId!==NET.myId||!LV.hub)return;const now=performance.now();if(now-(NET.useT||0)<350)return;NET.useT=now;const o=hubNear(p);if(!o)return;const me={el:NET.el,who:NET.who||'p1',x:p.x,y:p.y,R:p.R,r:p.r};
  if(o.k==='door'){try{NET.tr.send(null,{t:'use'})}catch(e){}return}
  NET.shopOpen=1;if(o.k==='camp')openCamp(me);else if(o.k==='shop')openShop(NET.el,'hub');else if(o.k==='ward')openWard(NET.el);else if(o.k==='nook')openBuddies('play',me);else if(o.k==='cook')openCook(me,false);else if(o.k==='pantry')openCook(me,true);else if(o.k==='forge')forgeUse(me);else if(o.k==='feed')openFeed(o.id);else NET.shopOpen=0}
-const KOLV=337;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
+const KOLV=338;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
 function netResync(){const now=performance.now();if(NET.rsT>now-3000)return;NET.rsT=now;try{NET.tr.send(null,{t:'resync'})}catch(e){}}
 function nRes(v){if(v==null||typeof v!=='object')return v;if(v.$!=null)return NET.objs[v.$]||(NET.objs[v.$]={});if(v.$R!=null)return ROOMS[v.$R];if(Array.isArray(v))return v.map(nRes);const o={};for(const k in v)o[k]=nRes(v[k]);return o}
 function netApply(S){if(S.full){NET.objs={};NET.cont={};NET.rates={}}if(!NET.rates)NET.rates={};
