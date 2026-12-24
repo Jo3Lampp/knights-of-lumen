@@ -5885,9 +5885,9 @@ function greyOf(h){const n=parseInt(h.slice(1),16),l=((n>>16&255)*.3+(n>>8&255)*
 function knightStyle(p){if(!p||!Array.isArray(p.seals))return null;const n=[0,0,0,0,0];for(const pl of p.seals)if(pl>=0&&pl<5)n[pl]++;let pl=0;for(const i of[1,2,4])if(n[i]>n[pl])pl=i;return n[pl]>=3?{pl,tier:n[pl]>=9?3:n[pl]>=6?2:1}:null}
 function knightLimb(c,x1,y1,x2,y2,w,col){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=PLUM;c.lineWidth=w*1.38;c.stroke();c.strokeStyle=col;c.lineWidth=w;c.stroke();c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=w*.22;c.beginPath();c.moveTo(x1-w*.18,y1);c.lineTo(x2-w*.18,y2);c.stroke()}
 function knightLegs(c,R,A,f,sw,ph,mv,vx,vy,bob,rise,o,down){const ang=o.aim??0,speed=Math.hypot(vx,vy)||1,dx=vx/speed,dy=vy/speed,act=!down&&o.mot?Math.sin(Math.PI*o.mot.u):0,side=Math.cos(ang)>=0?1:-1;
- for(const z of (dy<0?[1,-1]:[-1,1])){const wave=ph+(z>0?0:Math.PI),walk=down?0:-Math.cos(wave)*mv,up=down?0:Math.max(0,Math.sin(wave))*mv,lift=R*(.24*up+.05*act),hx=z*R*.30*(1-.30*sw)+f*R*.09,hy=-R*.38-rise-bob;
- const spread=act*R*.16*z,fx=hx+walk*dx*R*.32+spread+act*Math.cos(ang)*R*.16,fy=-R*.10-lift+walk*dy*R*.12,knx=(hx+fx)/2+R*(.09*side+walk*dx*.07),kny=(hy+fy)/2-R*.04;
- knightLimb(c,hx,hy,knx,kny,R*.27,A.arm);knightLimb(c,knx,kny,fx,fy,R*.22,A.foot);
+ for(const z of (dy<0?[1,-1]:[-1,1])){const wave=ph+(z>0?0:Math.PI),walk=down?0:-Math.cos(wave)*mv,up=down?0:Math.max(0,Math.sin(wave))*mv,lift=R*(.21*up+.05*act),hx=z*R*.30*(1-.30*sw)+f*R*.09,hy=-R*.38-rise-bob;
+ const spread=act*R*.16*z,fx=hx+walk*dx*R*.32+spread+act*Math.cos(ang)*R*.16,fy=-R*.10-lift+walk*dy*R*.12,knx=(hx+fx)/2+R*(.065*side+walk*dx*.07),kny=(hy+fy)/2-R*.04;
+ knightLimb(c,hx,hy,knx,kny,R*.28,A.arm);knightLimb(c,knx,kny,fx,fy,R*.24,A.foot);
  ell(c,knx,kny,R*.135,R*.13);fillStroke(c,A.cloth,R*.42);
  c.save();c.translate(fx+f*R*.09,fy);c.rotate(walk*dx*.30+up*side*.12);rr(c,-R*.24,-R*.13,R*.49,R*.28,R*.075);fillStroke(c,A.foot,R*.60);c.fillStyle=A.trim;rr(c,-R*.17,-R*.10,R*.31,R*.045,R*.02);c.fill();c.restore()}}
 function knightArmor(c,R,A,el,E,f,sideW,BK,t,spec,down){const tier=spec?.tier||0,guard=spec?.pl===0,main=spec?.pl===1,magic=spec?.pl===2,bond=spec?.pl===4,trim=A.trim;
@@ -5943,7 +5943,7 @@ function drawCritter(c,x,y,R0,el,t,o={}){const AB=ANIMAL[el],COSA=o.cos||eqOf(el
  const COS=o.cos||eqOf(el),k=o.cast||0;
  let wa=aim;{const rest=(f>=0?-Math.PI/4:-3*Math.PI/4);const tgt=o.armed?aim:rest;if(o.ent&&!down){const e=o.ent;if(e._wx==null){e._wx=Math.cos(tgt);e._wy=Math.sin(tgt)}const r=o.armed?.45:.15;e._wx+=(Math.cos(tgt)-e._wx)*r;e._wy+=(Math.sin(tgt)-e._wy)*r;wa=Math.atan2(e._wy,e._wx)}else if(!o.armed)wa=rest}
  if(o.sw>=0&&o.sw<=1){const e2=o.sw<.17?.10*(o.sw/.17):.10+.90*(1-Math.pow(1-(o.sw-.17)/.83,2));wa=(o.swA??aim)+(o.sd||1)*(-1.85+3.55*e2)}else if(o.fk>0)wa+=(o.sd||1)*Math.sin(o.fk*Math.PI)*.9;const wlx=Math.cos(wa),wly=Math.sin(wa);
- const knight=K==='knight',rise=knight?R*(o.noShadow?.17:.39):0,spec=knight&&!down?knightStyle(o.ent):null;
+ const knight=K==='knight',rise=knight?R*(o.noShadow?.13:.32):0,spec=knight&&!down?knightStyle(o.ent):null;
  const hasCape=!down&&COS.cape&&COS.cape!=='element';if(hasCape&&!BK)drawCape(c,0,-R*1.0-bob-rise,R*.88,t,E,vx,vy,COS.cape);
  if(knight){if(!hasCape&&!down&&(el==='ember'||el==='moon'||el==='rose'))knightMantle(c,R,A,E,el,sideW,f,vx,vy,t,bob+rise);knightLegs(c,R,A,f,sideW,ph,mv,vx,vy,bob,rise,o,down);}
  c.translate(0,-bob-rise);
@@ -10059,7 +10059,7 @@ function netSendGear(){if(!netGuest()||!NET.tr)return;try{const W=NET.who||'p1',
 function guestHubUse(p){if(!p||p.netId!==NET.myId||!LV.hub)return;const now=performance.now();if(now-(NET.useT||0)<350)return;NET.useT=now;const o=hubNear(p);if(!o)return;const me={el:NET.el,who:NET.who||'p1',x:p.x,y:p.y,R:p.R,r:p.r};
  if(o.k==='door'){try{NET.tr.send(null,{t:'use'})}catch(e){}return}
  NET.shopOpen=1;if(o.k==='camp')openCamp(me);else if(o.k==='shop')openShop(NET.el,'hub');else if(o.k==='ward')openWard(NET.el);else if(o.k==='nook')openBuddies('play',me);else if(o.k==='cook')openCook(me,false);else if(o.k==='pantry')openCook(me,true);else if(o.k==='forge')forgeUse(me);else if(o.k==='feed')openFeed(o.id);else NET.shopOpen=0}
-const KOLV=350;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
+const KOLV=351;function tileHash(){let h=COLS*31+ROWS;try{for(let i=0;i<tiles.length;i++)h=(h*31+tiles[i])|0}catch(e){}return h}
 function netResync(){const now=performance.now();if(NET.rsT>now-3000)return;NET.rsT=now;try{NET.tr.send(null,{t:'resync'})}catch(e){}}
 function nRes(v){if(v==null||typeof v!=='object')return v;if(v.$!=null)return NET.objs[v.$]||(NET.objs[v.$]={});if(v.$R!=null)return ROOMS[v.$R];if(Array.isArray(v))return v.map(nRes);const o={};for(const k in v)o[k]=nRes(v[k]);return o}
 function netApply(S){if(S.full){NET.objs={};NET.cont={};NET.rates={}}if(!NET.rates)NET.rates={};
